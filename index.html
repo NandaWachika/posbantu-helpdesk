@@ -61,6 +61,13 @@ table{width:100%;border-collapse:collapse}th,td{padding:7px 8px;text-align:left;
 .stack{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--line)}.stack i{display:block}
 body.dragging select,body.dragging input{pointer-events:none}
 .back{display:none}.sw{display:inline-flex;gap:6px;align-items:center;font-weight:600;font-size:13px}
+.rpt .n{text-align:center;font-weight:700;width:90px}.rpt th:nth-child(n+3),.rpt th:nth-child(2){text-align:center}.rpt .warn{color:#b45309}
+.rpt tr.sub td{font-size:12.5px;color:var(--mute);font-weight:600}.rp-off{margin:8px 2px;font-size:13px;color:var(--mute)}
+.rp2{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;margin-top:10px}
+.rp2-l{display:flex;flex-direction:column;gap:4px}.rp2-l button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;font:inherit;font-weight:600;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:12px;padding:10px 12px;cursor:pointer}
+.rp2-l button:hover{background:rgba(127,127,127,.09)}.rp2-l button.on{background:var(--teal2);border-color:var(--teal);color:var(--teal)}.rp2-l button.nil{opacity:.55}.rp2-l button b{min-width:26px;text-align:center;font-size:12px;border-radius:99px;padding:2px 8px;background:rgba(127,127,127,.15)}
+.rp2-d{border-left:1px solid var(--line);padding-left:18px;min-width:0}.rp2-d h3{margin:6px 0 10px;font-size:16px}
+@media(max-width:900px){.rp2{grid-template-columns:minmax(0,1fr)}.rp2-d{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:12px}}
 details{margin:6px 0}summary{cursor:pointer;font-weight:600}
 @media(max-width:900px){
 .shell{grid-template-columns:minmax(0,1fr)}.shell>div{min-width:0}
@@ -454,13 +461,14 @@ function guide(){const can=isStaff(),g=S.guide[window.eg]||['','',''];
 function newsPage(){return`<div class="card"><h2>Terbitkan pengumuman</h2><label>Pesan untuk semua pelapor<textarea id="newsx" rows="3" placeholder="Misalnya: jadwal maintenance Sabtu pukul 20.00 WIB"></textarea></label><button class="btn p" onclick="publish()">Terbitkan pengumuman</button></div>${news()||'<p class="muted">Belum ada pengumuman aktif.</p>'}`}
 
 /* --- laporan --- */
+let RPSEL=null;function rpSel(k){RPSEL=k;render()}
 function report(){
  const L=S.t,pct=a=>{const d=a.filter(t=>t.st>2);return d.length?Math.round(d.filter(t=>!over(t)).length/d.length*100)+'%':'–'},lupa=a=>a.filter(t=>t.cause==='Lupa proses').length;
  const tb=(title,head,rows)=>`<div class="card scroll"><h2>${title}</h2><table><tr>${head.map(x=>`<th>${x}`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}`).join('')}</tr>`).join('')}</table></div>`;
  const dists=Object.keys(S.cfg.dists),done=L.filter(t=>t.st>2);
  return`<div class="row" style="margin-bottom:14px"><button class="btn p" onclick="dl()">Unduh CSV</button><button class="btn" onclick="cp()">Salin CSV</button><small>Semua tiket, siap dibuka di Excel atau Google Sheets.</small></div>`
  +tb('Per distributor',['Distributor','Tiket','Aktif','Lupa proses','Error sistem','Sesuai target'],dists.map(k=>{const a=L.filter(t=>t.d===k);return[esc(S.cfg.dists[k]),a.length,a.filter(open).length,lupa(a),a.filter(t=>t.cause==='Error sistem').length,pct(a)]}))
- +`<div class="card"><h2>Rincian per pelapor <small>untuk kebutuhan training</small></h2>${dists.map(k=>{const a=L.filter(t=>t.d===k),ps=[...new Set(a.map(t=>t.rep))];return`<details><summary>${esc(S.cfg.dists[k])}: ${a.length} tiket, ${lupa(a)} karena lupa proses</summary>${ps.map(p=>{const x=a.filter(t=>t.rep===p);return`<div class="msg">${esc(x[0].repName)}: ${x.length} tiket, ${lupa(x)} karena lupa proses</div>`}).join('')||'<div class="msg">Belum ada tiket.</div>'}</details>`}).join('')}</div>`
+ +`<div class="card"><h2>Rincian per pelapor <small>untuk kebutuhan training</small></h2>${(()=>{const g=dists.map(k=>({k,a:L.filter(t=>t.d===k)})).sort((x,y)=>y.a.length-x.a.length);if(!g.some(x=>x.k===RPSEL))RPSEL=g.length?g[0].k:null;const cur=g.find(x=>x.k===RPSEL),a=cur?cur.a:[],ps=[...new Set(a.map(t=>t.rep))].map(p=>{const x=a.filter(t=>t.rep===p);return[esc(x[0].repName),x.length,lupa(x)]});return`<div class="rp2"><div class="rp2-l">${g.map(x=>`<button class="${x.k===RPSEL?'on':''} ${x.a.length?'':'nil'}" onclick="rpSel('${x.k}')"><span>${esc(S.cfg.dists[x.k])}</span><b>${x.a.length}</b></button>`).join('')}</div><div class="rp2-d">${cur?`<h3>${esc(S.cfg.dists[cur.k])}</h3>`+(ps.length?`<div class="scroll"><table class="rpt"><tr><th>Pelapor<th>Tiket<th>Lupa proses</tr>${ps.map(r=>`<tr><td>${r[0]}<td class="n">${r[1]}<td class="n ${r[2]?'warn':''}">${r[2]}</tr>`).join('')}${ps.length>1?`<tr class="sub"><td>Total<td class="n">${a.length}<td class="n ${lupa(a)?'warn':''}">${lupa(a)}</tr>`:''}</table></div>`:'<p class="rp-off">Belum ada tiket dari distributor ini.</p>'):''}</div></div>`})()}</div>`
  +tb('Per petugas',['Petugas','Tiket','Selesai','Terlambat','Rata-rata respons','Sesuai target','Nilai'],agents().map(e=>{const a=L.filter(t=>t.agent===e),f=avg(a.map(t=>{const q=firstR(t);return q?hrs(t.at,q.at,t.pr):null}).filter(v=>v!=null)),rv=avg(a.filter(t=>t.rating).map(t=>t.rating.s));return[esc(nm(e)),a.length,a.filter(t=>t.st>2).length,a.filter(late).length,f==null?'–':dur(f),pct(a),rv==null?'–':rv.toFixed(1)]}))
  +tb('Penyebab masalah <small>tiket selesai</small>',['Penyebab','Jumlah'],[...S.cfg.causes.map(c=>[esc(c),done.filter(t=>t.cause===c).length]),['Belum diisi',done.filter(t=>!t.cause).length]])
  +tb('Per kategori',['Kategori','Tiket','Rata-rata penyelesaian'],S.cfg.cats.map(c=>{const a=L.filter(t=>t.cat===c.n),d=a.filter(t=>t.done);const v=avg(d.map(t=>hrs(t.at,t.done,t.pr)-(t.paused||0)));return[esc(c.n),a.length,v==null?'–':dur(v)]}))}
