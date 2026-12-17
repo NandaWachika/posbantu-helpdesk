@@ -125,6 +125,7 @@ nav.side .brand,nav.side .sp{display:none}.nb{flex-direction:column;gap:2px;font
    Biarkan FIREBASE = null untuk mode demo (data di browser, login simulasi). */
 const FIREBASE={apiKey:"AIzaSyD9-jW_kiaCDeHjteRDD31Flk8GbqzsLF4",authDomain:"portal-bantuan.firebaseapp.com",projectId:"portal-bantuan",storageBucket:"portal-bantuan.firebasestorage.app",messagingSenderId:"820149184388",appId:"1:820149184388:web:b36139160e9489f1065fd1"};     // tempel konfigurasi web app Firebase di sini
 const ADMIN_EMAIL='nandawachika30@gmail.com';    // email Gmail admin pertama (huruf kecil)
+const MAIL_URL='';       // alamat web app Apps Script untuk notifikasi email (kosongkan kalau tidak dipakai, lihat README)
 const LIVE=!!(FIREBASE&&FIREBASE.apiKey);
 const KEY='posbantu-v2',H=36e5;
 const PRIOS=['Kritis','Tinggi','Normal'],STN=['Baru','Dikerjakan','Menunggu pelapor','Selesai','Ditutup'];
@@ -497,7 +498,7 @@ function shell(){
  return`<div class="shell"><nav class="side" aria-label="Menu utama">${brandMark()}${items.map(i=>`<button class="nb ${V===i[0]?'on':''}" onclick="go('${i[0]}')">${ic(i[2])}${i[1]}</button>`).join('')}<div class="sp"></div></nav>
  <div><div class="top"><h1>${TITLES[V]}</h1>${r==='petugas'?`<label class="sw"><input type="checkbox" ${away(ME.email)?'':'checked'} onchange="setAway(!this.checked)"> Tersedia</label>`:''}
  ${!LIVE?`<select aria-label="Ganti akun demo" onchange="loginDemo(this.value)">${accs.map(e=>`<option value="${e}" ${e===ME.email?'selected':''}>${esc(nm(e))} (${staffRec(e)?staffRec(e).role:'pelapor'})</option>`).join('')}</select>`:''}
- <button class="btn sm" onclick="setTheme()" aria-label="Ganti tema">Tema</button><span class="who">${esc(ME.name)} · ${r}</span><button class="btn sm" onclick="logout()">Keluar</button></div>
+ ${LIVE&&window.Notification&&Notification.permission==='default'?'<button class="btn sm" onclick="askNotif()">Aktifkan notifikasi</button>':''}<button class="btn sm" onclick="setTheme()" aria-label="Ganti tema">Tema</button><span class="who">${esc(ME.name)} · ${r}</span><button class="btn sm" onclick="logout()">Keluar</button></div>
  ${BANNER?`<div class="ban" role="alert">${esc(BANNER)}</div>`:''}<div class="content">${body}</div></div></div>`}
 function modal(){if(!MODAL)return'';const t=S.t.find(x=>x.id===MODAL.id);return`<div class="ov" role="dialog" aria-modal="true"><div class="card"><h2>Tandai ${t.id} selesai</h2><label>Penyebab masalah<select id="mc"><option value="">Pilih penyebab</option>${opts(S.cfg.causes,'')}</select></label><div class="row"><button class="btn p" onclick="okCause()">Tandai selesai</button><button class="btn" onclick="closeModal()">Batal</button></div><div id="merr" class="bad"></div></div></div>`}
 function body(){
@@ -556,12 +557,47 @@ function tabDist(){const ag=[['','Belum diatur']].concat(agents().map(e=>[e,nm(e
  return`<div class="card scroll"><h2>Distributor dan PIC</h2><p class="muted">PIC utama menerima tiket distributor ini. Kalau PIC tidak tersedia atau terlambat, tiket pindah ke PIC cadangan. PIC hanya dipakai bila departemennya sesuai kategori tiket.</p><table><tr><th>Distributor<th>PIC utama<th>PIC cadangan</tr>${Object.keys(S.cfg.dists).map(id=>{const m=S.cfg.map[id]||['',''];return`<tr><td><input value="${esc(S.cfg.dists[id])}" aria-label="Nama distributor" onchange="renDist('${id}',this.value)"><td><select aria-label="PIC utama" onchange="setMap('${id}',0,this.value)">${opts(ag,m[0])}</select><td><select aria-label="PIC cadangan" onchange="setMap('${id}',1,this.value)">${opts(ag,m[1])}</select></tr>`}).join('')}</table><div class="row" style="margin-top:12px"><input id="n_ddn" placeholder="Nama distributor baru" style="width:240px"><button class="btn" onclick="addDist()">Tambah distributor</button></div></div>
  <div class="card"><h2>Gabungkan distributor <small>untuk salah ketik atau dobel</small></h2><p class="muted">Semua pelapor dan tiket dari distributor pertama dipindah ke distributor kedua. Distributor pertama lalu dihapus dari daftar.</p><div class="row"><label>Gabungkan<select id="m_a">${opts(Object.keys(S.cfg.dists).filter(k=>k!=='x'),'',k=>S.cfg.dists[k])}</select></label><label>ke<select id="m_b">${opts(Object.keys(S.cfg.dists),'',k=>S.cfg.dists[k])}</select></label><button class="btn" onclick="mergeDist()">Gabungkan</button></div></div>`}
 function resetDemo(){if(window.rst!==1){window.rst=1;flash('Klik sekali lagi untuk menghapus semua data contoh.');return}window.rst=0;S=blank(false);seedDemo();ME=null;sel=null;forget=true;draw()}
-function tabDat(){return`<div class="card"><h2>Data</h2><p>Mode: <b>${LIVE?'sungguhan (Firebase)':'demo (data di browser ini)'}</b></p><div class="row"><button class="btn" onclick="dl()">Unduh CSV</button><button class="btn" onclick="cp()">Salin CSV</button></div>${LIVE?'<p class="muted">Data tersimpan di Firestore dan dipakai bersama semua pengguna.</p>':'<p class="muted">Data demo hanya ada di browser ini dan tidak dibagikan.</p><button class="btn" onclick="resetDemo()">Hapus semua data contoh dan mulai ulang</button>'}</div>`}
+function setMail(on){S.cfg.mailOn=!!on;flash(on?'Email notifikasi dihidupkan.':'Email notifikasi dimatikan.');draw()}
+const mailOn=()=>!!MAIL_URL&&!(S.cfg&&S.cfg.mailOn===false);
+function tabMail(){return`<div class="card"><h2>Notifikasi email</h2><p class="muted">Email dikirim ke PIC saat ada tiket baru atau balasan pelapor, dan ke pelapor saat petugas membalas atau menandai tiket selesai.</p>${MAIL_URL?`<label class="inl"><input type="checkbox" ${mailOn()?'checked':''} onchange="setMail(this.checked)"> Email aktif</label><p class="muted">Status: <b class="${mailOn()?'ok':'bad'}">${mailOn()?'hidup':'mati'}</b>. Notifikasi di dalam aplikasi (pesan dan bunyi) tidak terpengaruh. Untuk menghentikan total, nonaktifkan deployment di Apps Script.</p>`:'<p class="muted">Belum dipasang. Isi alamat Apps Script di <code>MAIL_URL</code> pada index.html (lihat README).</p>'}</div>`}
+function tabDat(){return`${LIVE?tabMail():''}<div class="card"><h2>Data</h2><p>Mode: <b>${LIVE?'sungguhan (Firebase)':'demo (data di browser ini)'}</b></p><div class="row"><button class="btn" onclick="dl()">Unduh CSV</button><button class="btn" onclick="cp()">Salin CSV</button></div>${LIVE?'<p class="muted">Data tersimpan di Firestore dan dipakai bersama semua pengguna.</p>':'<p class="muted">Data demo hanya ada di browser ini dan tidak dibagikan.</p><button class="btn" onclick="resetDemo()">Hapus semua data contoh dan mulai ulang</button>'}</div>`}
 function settings(){const T=[['sla','SLA',tabSla],['dept','Departemen',tabDept],['cat','Kategori & penyebab',tabCat],['usr','Pengguna',tabUsr],['dist','Distributor & PIC',tabDist],['dat','Data',tabDat]],t=T.find(x=>x[0]===stab)||T[0];
  return`<div class="tabs">${T.map(x=>`<button class="${stab===x[0]?'on':''}" onclick="stab='${x[0]}';forget=true;draw()">${x[1]}</button>`).join('')}</div>${t[2]()}`}
 
+/* ===== notifikasi email (Apps Script) ===== */
+function mailPing(c,prev){
+ if(!mailOn()||!FB||!FB.auth||!FB.auth.currentUser)return;
+ let ev='';const oldN=prev?(prev.log||[]).length:0;
+ if(!prev)ev='new';
+ else if(c.st===3&&prev.st!==3&&isStaff())ev='done';
+ else if(c.log.slice(oldN).some(m=>m.by&&m.k!=='sys'&&m.k!=='note'))ev='reply';
+ if(!ev)return;
+ try{FB.auth.currentUser.getIdToken().then(tok=>fetch(MAIL_URL,{method:'POST',mode:'no-cors',body:JSON.stringify({t:tok,id:c.id,ev})})).catch(()=>{})}catch(e){}}
+
+/* ===== notifikasi di dalam aplikasi ===== */
+let NS=null,UNREAD=0;
+function notifyDiff(){
+ if(!LIVE||!ME||LOADING||!S||!S.cfg){NS=null;return}
+ const me=ME.email,r=role(),msgs=[];
+ if(!NS){NS={};S.t.forEach(t=>NS[t.id]={n:t.log.length,st:t.st});return}
+ for(const t of S.t){const p=NS[t.id];NS[t.id]={n:t.log.length,st:t.st};
+  const mine=r==='pelapor'||r!=='petugas'||t.agent===me||!t.agent;
+  if(!p){if(t.rep!==me&&!(t.log[0]&&t.log[0].by===me)&&mine)msgs.push('Tiket baru '+t.id+': '+t.subj);continue}
+  const nw=t.log.slice(p.n).filter(m=>m.by&&m.by!==me&&m.k!=='note'&&m.k!=='sys');
+  if(nw.length&&mine)msgs.push((r==='pelapor'?'Petugas membalas ':'Balasan baru di ')+t.id);
+  else if(r==='pelapor'&&t.st===3&&p.st!==3)msgs.push(t.id+' ditandai selesai. Mohon dicek dan dikonfirmasi.')}
+ if(msgs.length)alertUser(msgs)}
+function alertUser(m){
+ const t=m.length>1?m.length+' pembaruan baru':m[0];flash(t);beep();
+ if(document.hidden){UNREAD+=m.length;document.title='('+UNREAD+') PosBantu Helpdesk';
+  try{if(window.Notification&&Notification.permission==='granted')new Notification('PosBantu Helpdesk',{body:t})}catch(e){}}}
+function beep(){try{const c=beep.c||(beep.c=new(window.AudioContext||window.webkitAudioContext)()),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=880;g.gain.value=.05;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.18)}catch(e){}}
+function askNotif(){try{Notification.requestPermission().then(()=>{forget=true;draw()})}catch(e){}}
+const clearUnread=()=>{UNREAD=0;document.title='PosBantu Helpdesk'};
+addEventListener('focus',clearUnread);document.addEventListener('visibilitychange',()=>{if(!document.hidden)clearUnread()});
+
 /* ===== gambar ulang dan penyimpanan ===== */
-function draw(){if(!S)return;if(ME&&(!LIVE||S.cfg))tick();persist();render()}
+function draw(){if(!S)return;if(ME&&(!LIVE||S.cfg))tick();notifyDiff();persist();render()}
 function persist(){
  if(!LIVE){try{localStorage.setItem(KEY,JSON.stringify(S));if(/^Penyimpanan/.test(BANNER))BANNER=''}catch(e){BANNER='Penyimpanan browser penuh. Perubahan terakhir tidak tersimpan.'}}
  else queueLive()}
@@ -621,7 +657,7 @@ async function liveSave(){
  if(r!=='pelapor'){const j=JSON.stringify({g:S.guide,n:S.news});if(j!==sync.content){sync.content=j;const c=clean({guide:S.guide,news:S.news});jobs.push(()=>setDoc(doc(db,'content','main'),c))}}
  const am=JSON.stringify(S.avail[ME.email]||null);if(r==='petugas'&&am!==sync.avail){sync.avail=am;const a=clean(S.avail[ME.email]);jobs.push(()=>setDoc(doc(db,'avail',ME.email),a))}
  sync.u=sync.u||{};for(const e in S.users){if(!isStaff()&&e!==ME.email)continue;const j=JSON.stringify(S.users[e]);if(sync.u[e]===j)continue;sync.u[e]=j;const c=clean(S.users[e]);jobs.push(()=>setDoc(doc(db,'users',e),c,{merge:true}))}
- sync.t=sync.t||{};for(const t of S.t){const j=JSON.stringify(t);if(sync.t[t.id]===j)continue;sync.t[t.id]=j;const c=clean(t),prev=remoteT[t.id];jobs.push(async()=>{await persistTicket(c,prev);remoteT[t.id]=c})}
+ sync.t=sync.t||{};for(const t of S.t){const j=JSON.stringify(t);if(sync.t[t.id]===j)continue;sync.t[t.id]=j;const c=clean(t),prev=remoteT[t.id];jobs.push(async()=>{await persistTicket(c,prev);remoteT[t.id]=c;mailPing(c,prev)})}
  for(const j of jobs)await j()}
 
 /* ===== mulai ===== */
