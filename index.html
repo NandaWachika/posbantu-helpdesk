@@ -62,11 +62,61 @@ body.dragging select,body.dragging input{pointer-events:none}
 .back{display:none}.sw{display:inline-flex;gap:6px;align-items:center;font-weight:600;font-size:13px}
 details{margin:6px 0}summary{cursor:pointer;font-weight:600}
 @media(max-width:900px){
-.shell{grid-template-columns:1fr}
+.shell{grid-template-columns:minmax(0,1fr)}.shell>div{min-width:0}
 nav.side{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;overflow-x:auto;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);z-index:5}
 nav.side .brand,nav.side .sp{display:none}.nb{flex-direction:column;gap:2px;font-size:11.5px;padding:6px 10px;width:auto;white-space:nowrap;text-align:center}
-.top{padding:10px 14px}.content{padding:14px 14px 96px}.two{grid-template-columns:1fr}
+.top{padding:10px 14px}.content{padding:14px 14px 96px}.two{grid-template-columns:minmax(0,1fr)}
 .two.hs .lp{display:none}.back{display:inline-block;margin-bottom:10px}.hero h1{font-size:20px}}
+
+/* ===== GAYA TAMPILAN: Lega dan hangat ===== */
+.content{max-width:1720px;margin:0 auto;padding:22px 32px 56px}
+.top{padding:14px 32px}
+.cols{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:1250px){.cols{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi b{font-size:30px}
+:root{--h1:#2f5fe8;--h2:#e5811a;--h3:#7c4dff;--h4:#0e9aa7;--h5:#1f9d55;--h6:#d6407a}
+
+:root[data-style=b] body{background:radial-gradient(900px 420px at 92% -8%,color-mix(in srgb,var(--teal) 16%,transparent),transparent),radial-gradient(700px 400px at -5% 105%,color-mix(in srgb,var(--h3) 9%,transparent),transparent),var(--bg);background-attachment:fixed}
+:root[data-style=b] .shell{grid-template-columns:252px 1fr}
+:root[data-style=b] nav.side{top:14px;height:calc(100vh - 28px);margin:14px 0 14px 14px;border:1px solid var(--line);border-radius:22px;box-shadow:0 14px 34px -20px rgba(15,29,58,.35);padding:20px 14px}
+:root[data-style=b] .nb{border-radius:14px;padding:11px 14px}
+:root[data-style=b] .nb.on{background:linear-gradient(120deg,var(--teal),color-mix(in srgb,var(--teal) 60%,var(--h3)));color:var(--on)}
+:root[data-style=b] .top{position:sticky;top:0;z-index:4;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(12px);border-bottom:0;padding:18px 32px 10px}
+:root[data-style=b] .top h1{font-size:26px;font-weight:800}
+:root[data-style=b] .card{border-radius:22px;padding:22px;box-shadow:0 12px 30px -22px rgba(15,29,58,.4)}
+:root[data-style=b] .kpi{border:0;border-radius:20px;padding:18px;border-top:5px solid var(--k);background:color-mix(in srgb,var(--k) 11%,var(--card))}
+:root[data-style=b] .kpi b,:root[data-style=b] .kpi b.bad{color:var(--k);font-size:34px}
+:root[data-style=b] .kpi:nth-child(1){--k:var(--h1)}:root[data-style=b] .kpi:nth-child(2){--k:var(--h2)}:root[data-style=b] .kpi:nth-child(3){--k:var(--h3)}
+:root[data-style=b] .kpi:nth-child(4){--k:var(--h4)}:root[data-style=b] .kpi:nth-child(5){--k:var(--h5)}:root[data-style=b] .kpi:nth-child(6){--k:var(--h6)}
+:root[data-style=b] button,:root[data-style=b] input,:root[data-style=b] select,:root[data-style=b] textarea{border-radius:13px}
+:root[data-style=b] .btn,:root[data-style=b] .tabs button{border-radius:99px}
+:root[data-style=b] .hero{border-radius:26px;padding:32px;background:linear-gradient(125deg,var(--teal),color-mix(in srgb,var(--teal) 55%,var(--h3)))}
+:root[data-style=b] .hero h1{font-size:28px}
+:root[data-style=b] .colm{border-radius:20px;border-style:dashed}
+:root[data-style=b] .tk{border-radius:14px}
+@media(max-width:900px){
+.content{padding:14px 14px 96px}.top{padding:10px 14px!important}
+:root[data-style=b] .shell{grid-template-columns:minmax(0,1fr)}
+:root[data-style=b] nav.side{top:auto;height:auto;margin:0;border-radius:18px 18px 0 0;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}}
+
+.lg{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.lg-hero{background:linear-gradient(135deg,#1d3fb8,#2f5fe8 55%,#6a8dff);color:#fff;padding:56px 6vw;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
+.lg-hero::before,.lg-hero::after{content:'';position:absolute;border-radius:50%;background:rgba(255,255,255,.1)}
+.lg-hero::before{width:380px;height:380px;right:-120px;top:-120px}.lg-hero::after{width:260px;height:260px;left:-90px;bottom:-90px}
+.lg-hero>*{position:relative;z-index:1}
+.lg-brand{color:#fff;padding:0 0 28px}.lg-brand .logo{background:#fff;color:#1d3fb8}
+.lg-hero h1{font-size:clamp(26px,3vw,40px);line-height:1.2;max-width:560px;letter-spacing:-.01em}
+.lg-hero>p{margin:14px 0 26px;max-width:520px;font-size:16px;opacity:.92}
+.lg-steps{list-style:none;margin:0 0 26px;padding:0;display:grid;gap:12px;max-width:520px}
+.lg-steps li{display:flex;gap:14px;align-items:flex-start;background:rgba(255,255,255,.13);border-radius:18px;padding:12px 16px}
+.lg-steps b{flex:none;width:30px;height:30px;border-radius:50%;background:#fff;color:#1d3fb8;display:grid;place-items:center;font-weight:800}
+.lg-steps span{font-size:13.5px;opacity:.95}.lg-steps strong{font-size:15px}
+.lg-foot{color:rgba(255,255,255,.85);max-width:520px}
+.lg-side{display:grid;place-items:center;padding:28px;max-height:100vh;overflow:auto}
+.lg-card{max-width:440px;width:100%;padding:30px;margin:0}.lg-card h2{font-size:24px}
+.lg-btn{width:100%;margin-top:8px}
+@media(max-width:900px){.lg{grid-template-columns:1fr}.lg-hero{padding:30px 22px}.lg-hero h1{font-size:25px}.lg-steps{display:none}.lg-hero>p{margin-bottom:8px}.lg-foot{display:none}.lg-side{max-height:none;padding:18px}}
 @media(prefers-reduced-motion:no-preference){.tk,.btn{transition:border-color .15s,box-shadow .15s}}
 </style></head><body><div id="root"></div>
 <script>
@@ -419,7 +469,11 @@ function demoAccounts(){
  const st=Object.keys(S.cfg.staff),rp=Object.keys(S.users);
  const btn=(e,n,sub)=>`<button class="btn acc" onclick="loginDemo('${e}')"><span class="av">${ini(n)}</span><span><b>${esc(n)}</b><br><small>${esc(sub)}</small></span></button>`;
  return`<p class="muted">Mode demo: pilih akun Google contoh. Data tersimpan di browser ini.</p><h3>Pelapor (distributor)</h3>${rp.map(e=>btn(e,S.users[e].name,e+' · '+(S.cfg.dists[S.users[e].dist]||''))).join('')}${btn('baru@gmail.com','Pengguna Gmail baru','Coba alur pendaftaran pertama kali')}<h3>Tim support</h3>${st.map(e=>btn(e,S.cfg.staff[e].name,e+' · '+S.cfg.staff[e].role)).join('')}`}
-function loginScreen(){return`<div class="login"><div class="card">${brandMark()}<h1>Pusat bantuan untuk distributor</h1><p class="muted">Masuk dengan akun Google (Gmail) untuk membuat dan memantau tiket. Login ini mencegah laporan spam.</p>${LIVE?'<button class="btn p big" onclick="googleLogin()">Masuk dengan Google</button><div id="err" class="bad"></div>':demoAccounts()}</div></div>`}
+function loginScreen(){return`<div class="lg"><div class="lg-hero"><div class="brand lg-brand"><span class="logo">${ic('tick')}</span>PosBantu</div>
+ <h1>Ada kendala di sistem? Kami bantu sampai tuntas.</h1><p>Pusat bantuan untuk distributor mitra. Laporkan masalah, pantau perkembangannya, dan beri tahu kami kalau sudah beres.</p>
+ <ol class="lg-steps"><li><b>1</b><span><strong>Masuk dengan Gmail</strong><br>Cepat, tanpa membuat password baru.</span></li><li><b>2</b><span><strong>Ceritakan masalahmu</strong><br>Tulis kejadiannya, tambahkan screenshot kalau ada.</span></li><li><b>3</b><span><strong>Pantau sampai selesai</strong><br>Lihat status dan balasan petugas kapan saja.</span></li></ol>
+ <small class="lg-foot">Jam kerja tim: Senin sampai Jumat, 08.00 sampai 17.00 WIB. Masalah kritis ditangani setiap hari.</small></div>
+ <div class="lg-side"><div class="card lg-card"><h2>Masuk</h2><p class="muted">Gunakan akun Google (Gmail). Login ini mencegah laporan spam.</p>${LIVE?'<button class="btn p big lg-btn" onclick="googleLogin()">Masuk dengan Google</button><div id="err" class="bad"></div>':demoAccounts()}</div></div></div>`}
 function onboard(){const d=Object.keys(S.cfg.dists);return`<div class="login"><div class="card">${brandMark()}<h1>Satu langkah lagi</h1><p class="muted">Masuk sebagai <b>${esc(ME.email)}</b>. Lengkapi data ini supaya laporanmu sampai ke petugas yang tepat.</p>
  <label>Nama<input id="pn" value="${esc(ME.name)}"></label><label>Nama distributor<input id="pd" list="dl" placeholder="Ketik, lalu pilih dari saran kalau ada" autocomplete="off"><datalist id="dl">${d.filter(k=>k!=='x').map(k=>`<option value="${esc(S.cfg.dists[k])}">`).join('')}</datalist></label><p class="muted" style="margin:-4px 0 8px">Kalau distributormu belum ada di saran, ketik nama lengkapnya. Distributor baru dibuat otomatis.</p><label>No. HP (opsional)<input id="pt" placeholder="0812..."></label>
  <div class="row"><button class="btn p big" onclick="saveProfile()">Mulai</button><button class="btn" onclick="logout()">Keluar</button></div><div id="err" class="bad"></div></div></div>`}
@@ -430,7 +484,7 @@ function msgScreen(t,p,btn){return`<div class="login"><div class="card">${brandM
 function loginDemo(e){TOAST='';MODAL=null;S.me=e;ME={email:e,name:e==='baru@gmail.com'?'Pengguna Baru':nm(e)};V=role()==='pelapor'?'home':'dash';sel=null;forget=true;draw()}
 function logout(){TOAST='';MODAL=null;if(LIVE){FB.Au.signOut(FB.auth);return}S.me='';ME=null;sel=null;forget=true;draw()}
 function setTheme(){const o=['auto','light','dark'],c=localStorage.getItem('posbantu-theme')||'auto',n=o[(o.indexOf(c)+1)%3];try{localStorage.setItem('posbantu-theme',n)}catch(e){}applyTheme();flash('Tema: '+({auto:'otomatis',light:'terang',dark:'gelap'})[n])}
-function applyTheme(){let t='auto';try{t=localStorage.getItem('posbantu-theme')||'auto'}catch(e){}if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t)}
+function applyTheme(){let t='auto';try{t=localStorage.getItem('posbantu-theme')||'auto'}catch(e){}if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);document.documentElement.setAttribute('data-style','b')}
 
 /* --- kerangka --- */
 const TITLES={home:'Lapor & tiket saya',dash:'Dashboard',kanban:'Kanban',list:'Tiket',guide:'Panduan',news:'Pengumuman',rep:'Laporan',set:'Pengaturan',new:'Buat tiket'};
