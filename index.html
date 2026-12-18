@@ -121,6 +121,7 @@ nav.side .brand,nav.side .sp{display:none}.nb{flex-direction:column;gap:2px;font
 .lg-steps span{font-size:13.5px;opacity:.95}.lg-steps strong{font-size:15px}
 .lg-foot{color:rgba(255,255,255,.85);max-width:520px}
 .lg-side{display:grid;place-items:center;padding:28px;max-height:100vh;overflow:auto}
+.lg-side{color-scheme:light;--f:'Plus Jakarta Sans',system-ui,sans-serif;--bg:#eef2fb;--card:#fff;--ink:#0f1d3a;--mute:#52607f;--line:#d3dbee;--teal:#1d4ed8;--teal2:#dbe6ff;--on:#fff;--bad:#b4232c;--bad2:#fbe4e5;--warn:#8a5a00;--warn2:#fff0d1;--ok:#1b7a43;--ok2:#dff3e6;background:var(--bg);color:var(--ink)}
 .lg-card{max-width:440px;width:100%;padding:30px;margin:0}.lg-card h2{font-size:24px}
 .lg-btn{width:100%;margin-top:8px}
 @media(max-width:900px){.lg{grid-template-columns:1fr}.lg-hero{padding:30px 22px}.lg-hero h1{font-size:25px}.lg-steps{display:none}.lg-hero>p{margin-bottom:8px}.lg-foot{display:none}.lg-side{max-height:none;padding:18px}}
@@ -279,7 +280,7 @@ async function newId(){
 function readImg(f){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const m=1000,r=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);let q=.72,d=c.toDataURL('image/jpeg',q);while(d.length>350000&&q>.3){q-=.1;d=c.toDataURL('image/jpeg',q)}res(d)};im.onerror=()=>rej(new Error('bad'));im.src=u})}
 function catPr(){const c=S.cfg.cats.find(x=>x.n===$('cat').value);if(c&&$('pr'))$('pr').value=c.pr}
 async function create(byStaff){
- const s=val('subj'),d=val('desc'),cat=val('cat'),pr=val('pr')||'Normal';
+ const s=val('subj'),d=val('desc'),cat=val('cat'),pr=val('pr')||(S.cfg.cats.find(x=>x.n===cat)||{}).pr||'Normal';
  if(!s||!d)return err('Isi judul dan penjelasan masalahnya dulu.');
  let rep,repName,tel,dist,ch='Aplikasi';
  if(byStaff){repName=val('rn');if(!repName)return err('Isi nama pelapor.');const em=val('re').toLowerCase();if(em&&!/^\S+@\S+\.\S+$/.test(em))return err('Format email belum benar.');
@@ -400,7 +401,7 @@ function home(){
  <label>Judul masalah<input id="subj" placeholder="Misalnya: tidak bisa submit order" oninput="hint()"></label>
  <label>Ceritakan yang terjadi<textarea id="desc" rows="4" placeholder="Apa yang kamu lakukan, dan apa yang muncul?" oninput="hint()"></textarea></label><div id="hint"></div>
  <div class="row"><label style="flex:1;min-width:150px">Kategori<select id="cat" onchange="catPr()">${opts(catsOn().map(c=>c.n))}</select></label>
- <label style="flex:1;min-width:150px">Seberapa mendesak?<select id="pr"><option value="Kritis" ${c0.pr==='Kritis'?'selected':''}>Kritis: tidak bisa transaksi</option><option value="Tinggi" ${c0.pr==='Tinggi'?'selected':''}>Tinggi: fitur penting error</option><option value="Normal" ${c0.pr==='Normal'?'selected':''}>Normal: pertanyaan atau kendala kecil</option></select></label></div>
+<small class="muted" style="flex:1;min-width:150px;align-self:flex-end">Tingkat prioritas ditentukan otomatis dari kategori dan bisa disesuaikan petugas.</small></div>
  <label>Tiket lama yang terkait (opsional)<select id="ref"><option value="">Tidak ada</option>${my.filter(t=>t.st===4).map(t=>`<option value="${t.id}">${t.id} ${esc(t.subj)}</option>`).join('')}</select></label>
  <label>Screenshot (opsional)<input type="file" id="file" accept="image/*"></label>
  <button class="btn p big" onclick="create()">Kirim laporan</button><div id="err" class="bad"></div></div>
