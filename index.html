@@ -273,7 +273,7 @@ function flash(m){TOAST=m;clearTimeout(flash.t);flash.t=setTimeout(()=>{TOAST=''
 function err(m){const e=$('err');if(e)e.textContent=m;else flash(m)}
 function go(v){V=v;sel=null;forget=true;draw()}
 function pickK(id){V='list';filt='Semua';pick(id)}
-function pick(id){sel=id;forget=true;draw();if(window.scrollTo)scrollTo(0,0)}
+function pick(id){RTAB='reply';sel=id;forget=true;draw();if(window.scrollTo)scrollTo(0,0)}
 function back(){sel=null;forget=true;draw()}
 function setQ(v){qs=v;draw()}
 async function newId(){
@@ -323,8 +323,11 @@ async function send(kind,xx,allx,att){
  else for(const y of targets(allx)){say(y,ME.email,x,undefined,a);y.since=0;if(!y.agent&&role()==='petugas')y.agent=ME.email;
   if(kind==='wait'){if(y.st!==2)setSt(y,2)}else if(y.st===0||y.st===2)setSt(y,1)}
  FORGET.add('reply');draw()}
-function finish(){const c=val('cause');if(!c)return err('Pilih penyebab masalahnya dulu.');
- for(const x of targets()){x.cause=c;setSt(x,3);say(x,ME.email,'Tiket ditandai selesai. Mohon dicek dan dikonfirmasi ya.','sys')}draw()}
+let RTAB='reply';
+function setRtab(k){RTAB=k;draw()}
+function askFinish(){const t=cur();if(!t)return;MODAL={fin:1,id:t.id,all:!!($('all')&&$('all').checked)};draw()}
+function finishGo(){const c=val('mc');if(!c){const e=$('merr');if(e)e.textContent='Pilih penyebabnya dulu.';return}
+ const m=MODAL;MODAL=null;for(const x of targets(m.all)){x.cause=c;setSt(x,3);say(x,ME.email,'Tiket ditandai selesai. Mohon dicek dan dikonfirmasi ya.','sys')}draw()}
 function saveCause(){const c=val('cause');if(!c)return;cur().cause=c;draw()}
 function solved(){const t=cur();setSt(t,3);say(t,ME.email,'Masalah sudah berhasil diatasi.','sys');draw()}
 function confirmT(ok){const t=cur();if(ok){setSt(t,4);say(t,ME.email,'Dikonfirmasi selesai.','sys')}else{setSt(t,1);t.since=now();t.auto=0;say(t,ME.email,'Masalah masih terjadi, tiket dibuka lagi.')}draw()}
@@ -415,9 +418,9 @@ function detail(){
  if(t.img)h+=`<p><img src="${esc(t.img)}" alt="Lampiran" style="max-width:100%;border-radius:10px;border:1px solid var(--line)"></p>`;
  h+=t.log.map((m,i)=>[m,i]).filter(([m])=>st||m.k!=='note').map(([m,i])=>`<div class="msg ${m.k||''} ${m.by===ME.email?'me':''}"><small>${m.by?esc(nm(m.by,t)):'Balasan otomatis'}${m.k==='note'?' (catatan internal)':''} · ${fmt(m.at)}</small><br>${msgText(m)}${attHtml(m)}${m.k==='note'&&role()==='admin'?`<br><button class="btn sm" style="margin-top:6px;color:var(--bad);border-color:var(--bad)" onclick="delNote(${i})">${DELN===t.id+':'+i?'Yakin? Klik lagi untuk hapus':'Hapus catatan'}</button>`:''}</div>`).join('');
  if(t.st<4&&(st||mine)){
-  h+=`<label style="margin-top:10px">Balasan<textarea id="reply" rows="3" placeholder="Tulis balasan"></textarea></label>${st?'<label style="margin-top:8px">Lampiran (opsional)<input type="file" id="rfile" accept="image/*,application/pdf"></label><small class="muted">Foto atau PDF kecil (maksimal 300 KB). File besar: unggah ke Google Drive lalu tempel linknya di balasan.</small>':''}${st&&t.g?'<label class="inl" style="margin-bottom:8px"><input type="checkbox" id="all" checked> Balasan dan tandai selesai berlaku untuk semua tiket gabungan</label>':''}<div class="row"><button class="btn p" onclick="send()">Kirim balasan</button>${st?`<button class="btn" onclick="send('note')">Simpan catatan internal</button>`:''}</div>`}
+  const nt=st&&RTAB==='note';
+  h+=`${st?`<div class="tabs" style="margin:12px 0 0"><button class="${nt?'':'on'}" onclick="setRtab('reply')">Balasan</button><button class="${nt?'on':''}" onclick="setRtab('note')">Catatan internal</button></div>`:''}<label style="margin-top:10px">${nt?'Catatan untuk sesama petugas <small class="muted">(pelapor tidak melihat)</small>':'Balasan'}<textarea id="reply" rows="3" placeholder="${nt?'Tulis catatan internal':'Tulis balasan'}" ${nt?'style="background:#fff7e0"':''}></textarea></label>${st?'<label style="margin-top:8px">Lampiran (opsional)<input type="file" id="rfile" accept="image/*,application/pdf"></label><small class="muted">Foto atau PDF kecil (maksimal 300 KB). File besar: unggah ke Google Drive lalu tempel linknya di balasan.</small>':''}${st&&t.g?'<label class="inl" style="margin-bottom:8px"><input type="checkbox" id="all" checked> Balasan dan tandai selesai berlaku untuk semua tiket gabungan</label>':''}<div class="row">${nt?`<button class="btn p" onclick="send('note')">Simpan catatan</button>`:`<button class="btn p" onclick="send()">Kirim balasan</button>`}</div>`}
  if(st&&t.st===0)h+=`<p><button class="btn p" onclick="start()">Mulai kerjakan</button> <small>Pelapor jadi tahu tiketnya ditangani. Hitungan respons tetap jalan sampai kamu membalas.</small></p>`;
- if(st&&isOpen)h+=`<div class="row" style="margin-top:12px"><select id="cause" aria-label="Penyebab masalah" style="width:auto"><option value="">Penyebab masalah</option>${opts(S.cfg.causes,t.cause||'')}</select><button class="btn" onclick="finish()">Tandai selesai</button></div>`;
  if(st&&!isOpen&&!t.cause)h+=`<div class="row" style="margin-top:12px"><select id="cause" aria-label="Penyebab masalah" style="width:auto"><option value="">Penyebab masalah</option>${opts(S.cfg.causes,'')}</select><button class="btn" onclick="saveCause()">Simpan penyebab</button></div>`;
  if(st&&t.cause&&!isOpen)h+=`<p><small>Penyebab: ${esc(t.cause)}</small></p>`;
  if(st&&isOpen){const ags=agents(t.dept).map(e=>[e,nm(e)]);
@@ -428,6 +431,7 @@ function detail(){
  if(!st&&t.st===4&&!t.rating&&mine)h+=`<div class="hint"><b>Bagaimana bantuan kami?</b><div class="row" style="margin:8px 0">${[1,2,3,4,5].map(n=>`<button class="btn" onclick="rate(${n})" aria-label="${n} bintang">${n} ★</button>`).join('')}</div><input id="rc" placeholder="Komentar (opsional)"></div>`;
  if(!st&&t.st===4)h+=`<p><small>Tiket ini sudah ditutup dan tidak bisa dibuka lagi. Jika masalahnya muncul lagi, buat laporan baru dan pilih tiket ini di kolom "Terkait tiket lama".</small></p>`;
  if(st)h+=groupBox(t)+`<p><a style="color:var(--teal)" target="_blank" rel="noopener" href="https://wa.me/${esc((t.tel||'').replace(/\D/g,'').replace(/^0/,'62'))}?text=${encodeURIComponent('Halo '+t.repName+', ada kabar untuk tiket '+t.id+' ('+t.subj+'). Mohon dicek di helpdesk ya.')}">Kirim via WhatsApp</a></p>`;
+ if(st&&isOpen)h+=`<p style="margin-top:14px"><button class="btn p" onclick="askFinish()">Tandai selesai</button> <small class="muted">Penyebab masalah wajib dipilih.</small></p>`;
  if(role()==='admin')h+=`<p style="margin-top:14px"><button class="btn sm" style="color:var(--bad);border-color:var(--bad)" onclick="delT('${t.id}')">${DELT===t.id?'Yakin? Klik lagi untuk hapus permanen':'Hapus tiket'}</button></p>`;
  return h+`<div id="err" class="bad"></div></div>`}
 
@@ -553,7 +557,8 @@ function shell(){
  ${!LIVE?`<select aria-label="Ganti akun demo" onchange="loginDemo(this.value)">${accs.map(e=>`<option value="${e}" ${e===ME.email?'selected':''}>${esc(nm(e))} (${staffRec(e)?staffRec(e).role:'pelapor'})</option>`).join('')}</select>`:''}
  ${LIVE&&window.Notification&&Notification.permission==='default'?'<button class="btn sm" onclick="askNotif()">Aktifkan notifikasi</button>':''}<button class="btn sm" onclick="setTheme()" aria-label="Ganti tema">Tema</button><span class="who">${esc(ME.name)} · ${r}</span><button class="btn sm" onclick="logout()">Keluar</button></div>
  ${BANNER?`<div class="ban" role="alert">${esc(BANNER)}</div>`:''}<div class="content">${body}</div></div></div>`}
-function modal(){if(!MODAL)return'';if(MODAL.pub)return`<div class="ov" role="dialog" aria-modal="true"><div class="card"><h2>Terbitkan pengumuman?</h2><p class="muted">Pengumuman ini akan tampil di <b>halaman login</b> dan <b>bisa dibaca siapa pun</b> yang membuka alamat situs, bahkan tanpa akun. Jangan menulis data internal atau sensitif, misalnya nama pelanggan atau detail teknis server.</p><div class="news">${esc(MODAL.x)}</div><div class="row" style="margin-top:12px"><button class="btn p" onclick="publishGo()">Terbitkan</button><button class="btn" onclick="closeModal()">Batal</button></div></div></div>`;
+function modal(){if(!MODAL)return'';if(MODAL.fin){const t=S.t.find(x=>x.id===MODAL.id);return`<div class="ov" role="dialog" aria-modal="true"><div class="card"><h2>Tandai ${t.id} selesai</h2><label>Penyebab masalah<select id="mc"><option value="">Pilih penyebab</option>${opts(S.cfg.causes,t.cause||'')}</select></label><div class="row"><button class="btn p" onclick="finishGo()">Tandai selesai</button><button class="btn" onclick="closeModal()">Batal</button></div><div id="merr" class="bad"></div></div></div>`}
+ if(MODAL.pub)return`<div class="ov" role="dialog" aria-modal="true"><div class="card"><h2>Terbitkan pengumuman?</h2><p class="muted">Pengumuman ini akan tampil di <b>halaman login</b> dan <b>bisa dibaca siapa pun</b> yang membuka alamat situs, bahkan tanpa akun. Jangan menulis data internal atau sensitif, misalnya nama pelanggan atau detail teknis server.</p><div class="news">${esc(MODAL.x)}</div><div class="row" style="margin-top:12px"><button class="btn p" onclick="publishGo()">Terbitkan</button><button class="btn" onclick="closeModal()">Batal</button></div></div></div>`;
  if(MODAL.ask)return`<div class="ov" role="dialog" aria-modal="true"><div class="card"><h2>Apakah kamu menunggu jawaban pelapor?</h2><p class="muted">Pilih <b>Tunggu pelapor</b> kalau kamu bertanya atau butuh data dan belum bisa lanjut. Jam SLA berhenti sampai pelapor membalas. Kalau 3 hari kerja tidak dibalas, tiket ditutup otomatis.</p><div class="row"><button class="btn p" onclick="sendGo(1)">Ya, tunggu pelapor</button><button class="btn" onclick="sendGo(0)">Tidak, kirim biasa</button><button class="btn" onclick="closeModal()">Batal</button></div></div></div>`;
  const t=S.t.find(x=>x.id===MODAL.id);return`<div class="ov" role="dialog" aria-modal="true"><div class="card"><h2>Tandai ${t.id} selesai</h2><label>Penyebab masalah<select id="mc"><option value="">Pilih penyebab</option>${opts(S.cfg.causes,'')}</select></label><div class="row"><button class="btn p" onclick="okCause()">Tandai selesai</button><button class="btn" onclick="closeModal()">Batal</button></div><div id="merr" class="bad"></div></div></div>`}
 function body(){
