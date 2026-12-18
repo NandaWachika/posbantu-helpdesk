@@ -316,6 +316,14 @@ function rate(n){cur().rating={s:n,c:val('rc')};draw()}
 function assign(e){const t=cur();if(!e||e===t.agent)return;t.agent=e;say(t,ME.email,'Tiket dialihkan ke '+nm(e)+'.','sys');draw()}
 function setPr(p){const t=cur();if(p===t.pr)return;t.pr=p;say(t,ME.email,'Prioritas diubah menjadi '+p+'.','sys');draw()}
 function merge(id){const t=cur(),o=S.t.find(x=>x.id===id);if(!o)return;const g=t.g||o.g||t.id,old=o.g;S.t.forEach(x=>{if(x===t||x===o||(old&&x.g===old))x.g=g});draw()}
+let DELT=null;
+async function delT(id){
+ if(role()!=='admin')return;
+ if(DELT!==id){DELT=id;render();setTimeout(()=>{if(DELT===id){DELT=null;render()}},6000);return}
+ DELT=null;const t=S.t.find(x=>x.id===id);if(!t)return;
+ if(LIVE){try{await FB.F.deleteDoc(FB.F.doc(FB.db,'tickets',id))}catch(e){BANNER='Gagal menghapus tiket: '+(e.code||e.message);render();return}delete remoteT[id];if(sync.t)delete sync.t[id]}
+ const g=t.g;S.t=S.t.filter(x=>x.id!==id);if(g){const rest=S.t.filter(x=>x.g===g);if(rest.length<2)rest.forEach(x=>delete x.g)}
+ sel=null;flash('Tiket '+id+' dihapus.');draw()}
 function release(id){const o=S.t.find(x=>x.id===id),g=o.g;delete o.g;const rest=S.t.filter(x=>x.g===g);if(rest.length<2)rest.forEach(x=>delete x.g);draw()}
 function publish(){const x=val('newsx');if(!x)return;S.news=[{x,at:now(),by:ME.email},...S.news];FORGET.add('newsx');draw()}
 function delNews(i){S.news.splice(i,1);draw()}
@@ -391,6 +399,7 @@ function detail(){
  if(!st&&t.st===4&&!t.rating&&mine)h+=`<div class="hint"><b>Bagaimana bantuan kami?</b><div class="row" style="margin:8px 0">${[1,2,3,4,5].map(n=>`<button class="btn" onclick="rate(${n})" aria-label="${n} bintang">${n} ★</button>`).join('')}</div><input id="rc" placeholder="Komentar (opsional)"></div>`;
  if(!st&&t.st===4)h+=`<p><small>Tiket ini sudah ditutup dan tidak bisa dibuka lagi. Jika masalahnya muncul lagi, buat laporan baru dan pilih tiket ini di kolom "Terkait tiket lama".</small></p>`;
  if(st)h+=groupBox(t)+`<p><a style="color:var(--teal)" target="_blank" rel="noopener" href="https://wa.me/${esc((t.tel||'').replace(/\D/g,'').replace(/^0/,'62'))}?text=${encodeURIComponent('Halo '+t.repName+', ada kabar untuk tiket '+t.id+' ('+t.subj+'). Mohon dicek di helpdesk ya.')}">Kirim via WhatsApp</a></p>`;
+ if(role()==='admin')h+=`<p style="margin-top:14px"><button class="btn sm" style="color:var(--bad);border-color:var(--bad)" onclick="delT('${t.id}')">${DELT===t.id?'Yakin? Klik lagi untuk hapus permanen':'Hapus tiket'}</button></p>`;
  return h+`<div id="err" class="bad"></div></div>`}
 
 /* --- halaman pelapor --- */
