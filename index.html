@@ -241,7 +241,7 @@ const over=t=>used(t)>sla(t.pr).s;
 const late=t=>open(t)&&(over(t)||wr(t)>=sla(t.pr).r);
 const firstR=t=>t.log.find(m=>m.by&&m.by!==t.rep&&!m.k);
 const now=()=>Date.now();
-const say=(t,by,x,k)=>{const m={by:by||'',x,at:now()};if(k)m.k=k;t.log.push(m)};
+const say=(t,by,x,k,att)=>{const m={by:by||'',x,at:now()};if(k)m.k=k;if(att)m.att=att;t.log.push(m)};
 const cur=()=>{const t=S.t.find(x=>x.id===sel);return t&&(isStaff()||t.rep===ME.email)?t:null};
 function setSt(t,n){
  if(t.wait){t.paused=(t.paused||0)+hrs(t.wait,now(),t.pr);t.wait=0}
@@ -303,12 +303,24 @@ async function create(byStaff){
  say(t,'','Laporan sudah kami terima dengan nomor '+id+'. Petugas akan merespons paling lambat '+fmt(due(t.at,sla(pr).r,pr))+' WIB.','sys');
  S.t.unshift(t);sel=id;if(byStaff)V='list';forget=true;draw();flash('Tiket '+id+' dibuat.')}
 function start(){const t=cur();setSt(t,1);if(!t.agent&&role()==='petugas')t.agent=ME.email;say(t,ME.email,'Tiket sedang kami kerjakan.','sys');draw()}
-function send(kind,xx,allx){
+function readAtt(f,t){return new Promise(async(res,rej)=>{
+ let a;
+ if(/^image\//.test(f.type)){try{a={n:f.name,t:'image/jpeg',d:await readImg(f)}}catch(e){return rej(new Error('Gambar tidak bisa dibaca.'))}}
+ else if(f.type==='application/pdf'){
+  if(f.size>300*1024)return rej(new Error('PDF terlalu besar (maksimal 300 KB). Untuk file besar, unggah ke Google Drive lalu tempel linknya di balasan.'));
+  const d=await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=()=>j();fr.readAsDataURL(f)}).catch(()=>null);
+  if(!d)return rej(new Error('PDF tidak bisa dibaca.'));a={n:f.name,t:'application/pdf',d}}
+ else return rej(new Error('Lampiran harus berupa foto atau PDF.'));
+ if(JSON.stringify(t).length+a.d.length>900000)return rej(new Error('Tiket ini sudah penuh lampiran. Gunakan link Google Drive.'));
+ res(a)})}
+async function send(kind,xx,allx,att){
  const x=xx!==undefined?xx:val('reply');if(!x)return err('Tulis balasannya dulu.');const t=cur();
- if(isStaff()&&kind===undefined){MODAL={ask:1,id:t.id,x,all:!!($('all')&&$('all').checked)};return draw()}
- if(kind==='note'){say(t,ME.email,x,'note');FORGET.add('reply');draw();return}
+ let a=att;
+ if(isStaff()&&a===undefined){const f=$('rfile')&&$('rfile').files[0];a=null;if(f){try{a=await readAtt(f,t)}catch(e){return err(e.message)}}}
+ if(isStaff()&&kind===undefined){MODAL={ask:1,id:t.id,x,all:!!($('all')&&$('all').checked),att:a};return draw()}
+ if(kind==='note'){say(t,ME.email,x,'note',a);FORGET.add('reply');draw();return}
  if(!isStaff()){say(t,ME.email,x);if(t.st===3){setSt(t,1);t.since=now();t.auto=0}else{if(!t.since)t.since=now();t.auto=0;if(t.st===2)setSt(t,1)}}
- else for(const y of targets(allx)){say(y,ME.email,x);y.since=0;if(!y.agent&&role()==='petugas')y.agent=ME.email;
+ else for(const y of targets(allx)){say(y,ME.email,x,undefined,a);y.since=0;if(!y.agent&&role()==='petugas')y.agent=ME.email;
   if(kind==='wait'){if(y.st!==2)setSt(y,2)}else if(y.st===0||y.st===2)setSt(y,1)}
  FORGET.add('reply');draw()}
 function finish(){const c=val('cause');if(!c)return err('Pilih penyebab masalahnya dulu.');
@@ -359,7 +371,7 @@ function moveT(id,n){const t=S.t.find(x=>x.id===id);if(!t||!isStaff()||t.st===n)
  applyMove(t,n);draw()}
 function applyMove(t,n){setSt(t,n);if(n===2)t.since=0;say(t,ME.email,{1:'Tiket sedang kami kerjakan.',2:'Kami menunggu informasi dari Anda.',3:'Tiket ditandai selesai. Mohon dicek dan dikonfirmasi ya.',4:'Tiket ditutup oleh admin.'}[n],'sys')}
 function okCause(){const c=val('mc');if(!c){const e=$('merr');if(e)e.textContent='Pilih penyebabnya dulu.';return}const t=S.t.find(x=>x.id===MODAL.id);t.cause=c;MODAL=null;applyMove(t,3);draw()}
-function sendGo(w){const m=MODAL;if(!m)return;MODAL=null;send(w?'wait':'',m.x,m.all)}
+function sendGo(w){const m=MODAL;if(!m)return;MODAL=null;send(w?'wait':'',m.x,m.all,m.att||null)}
 function closeModal(){MODAL=null;draw()}
 /* ekspor */
 function csv(){const q=v=>{v=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
@@ -376,6 +388,9 @@ function slaText(t){const left=sla(t.pr).s-used(t);return(left<0?'lewat '+dur(-l
 function tcard(t,staff,drag){const lv=lvl(t);
  return`<button class="tk ${t.id===sel?'sel':''} ${late(t)?'late':''}" onclick="${drag?`pickK('${t.id}')`:`pick('${t.id}')`}"><b>${t.id}</b> ${esc(t.subj)}<div class="row" style="gap:6px;margin-top:4px">${prChip(t.pr)}${drag?'':stChip(t)}<small>${staff?esc(t.repName)+' · '+dname(t):fmt(t.at)}</small></div>${staff?`<small>PIC ${t.agent?esc(nm(t.agent)):'belum ada'}${open(t)?' · '+slaText(t):''}</small>`:''}${lv?`<br><small class="bad">Dieskalasi ke ${lv>1?'manager':'supervisor'}</small>`:''}${t.g&&staff?'<br><small class="warn">Tiket gabungan</small>':''}</button>`}
 const opts=(a,v,f)=>a.map(x=>{const[k,l]=Array.isArray(x)?x:[x,f?f(x):x];return`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(l)}</option>`}).join('');
+const msgText=m=>{const e=esc(m.x);return m.by&&staffRec(m.by)?e.replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener noreferrer" style="color:var(--teal);word-break:break-all">$1</a>'):e};
+const attHtml=m=>{const a=m.att;if(!a||!/^data:(image\/(jpeg|png|webp|gif)|application\/pdf);base64,[A-Za-z0-9+\/=]+$/.test(a.d||''))return'';const n=esc(a.n||'lampiran');
+ return/^data:image/.test(a.d)?`<br><a href="${a.d}" download="${n}" title="Klik untuk mengunduh"><img src="${a.d}" alt="${n}" style="max-width:100%;max-height:260px;border-radius:10px;margin-top:6px"></a>`:`<br><a class="btn sm" style="margin-top:6px;display:inline-block" href="${a.d}" download="${n}">Unduh PDF: ${n} (${Math.max(1,Math.round(a.d.length*.75/1024))} KB)</a>`};
 function news(){return S.news.map((n,i)=>`<div class="news"><b>Pengumuman</b> <small>${fmt(n.at)}</small><br>${esc(n.x)}${isStaff()?`<div class="row" style="margin-top:6px"><button class="btn sm" onclick="copyNews(${i})">Salin untuk WhatsApp</button><button class="btn sm" onclick="delNews(${i})">Cabut pengumuman</button></div>`:''}</div>`).join('')}
 
 /* --- detail tiket --- */
@@ -398,9 +413,9 @@ function detail(){
  if(st&&isOpen){h+=`<div class="${left<0?'bad':''}"><b>${left<0?'Lewat target':'Sisa waktu'} ${dur(Math.abs(left))}</b>${t.wait?' (dijeda, menunggu pelapor)':''}${s.h24?' · 24/7':' · jam kerja'}</div><div class="bar ${left<0?'over':''}"><i style="width:${Math.max(0,Math.min(100,used(t)/s.s*100))}%"></i></div>`;
   if(t.since)h+=`<small>Menunggu respons petugas ${dur(w)} dari batas ${dur(s.r)}${lv?` · <b class="bad">dieskalasi ke ${lv>1?'manager '+esc(nm(mgr)):'supervisor '+esc(nm(sup))}</b>`:''}</small>`}
  if(t.img)h+=`<p><img src="${esc(t.img)}" alt="Lampiran" style="max-width:100%;border-radius:10px;border:1px solid var(--line)"></p>`;
- h+=t.log.map((m,i)=>[m,i]).filter(([m])=>st||m.k!=='note').map(([m,i])=>`<div class="msg ${m.k||''} ${m.by===ME.email?'me':''}"><small>${m.by?esc(nm(m.by,t)):'Balasan otomatis'}${m.k==='note'?' (catatan internal)':''} · ${fmt(m.at)}</small><br>${esc(m.x)}${m.k==='note'&&role()==='admin'?`<br><button class="btn sm" style="margin-top:6px;color:var(--bad);border-color:var(--bad)" onclick="delNote(${i})">${DELN===t.id+':'+i?'Yakin? Klik lagi untuk hapus':'Hapus catatan'}</button>`:''}</div>`).join('');
+ h+=t.log.map((m,i)=>[m,i]).filter(([m])=>st||m.k!=='note').map(([m,i])=>`<div class="msg ${m.k||''} ${m.by===ME.email?'me':''}"><small>${m.by?esc(nm(m.by,t)):'Balasan otomatis'}${m.k==='note'?' (catatan internal)':''} · ${fmt(m.at)}</small><br>${msgText(m)}${attHtml(m)}${m.k==='note'&&role()==='admin'?`<br><button class="btn sm" style="margin-top:6px;color:var(--bad);border-color:var(--bad)" onclick="delNote(${i})">${DELN===t.id+':'+i?'Yakin? Klik lagi untuk hapus':'Hapus catatan'}</button>`:''}</div>`).join('');
  if(t.st<4&&(st||mine)){
-  h+=`<label style="margin-top:10px">Balasan<textarea id="reply" rows="3" placeholder="Tulis balasan"></textarea></label>${st&&t.g?'<label class="inl" style="margin-bottom:8px"><input type="checkbox" id="all" checked> Balasan dan tandai selesai berlaku untuk semua tiket gabungan</label>':''}<div class="row"><button class="btn p" onclick="send()">Kirim balasan</button>${st?`<button class="btn" onclick="send('note')">Simpan catatan internal</button>`:''}</div>`}
+  h+=`<label style="margin-top:10px">Balasan<textarea id="reply" rows="3" placeholder="Tulis balasan"></textarea></label>${st?'<label style="margin-top:8px">Lampiran (opsional)<input type="file" id="rfile" accept="image/*,application/pdf"></label><small class="muted">Foto atau PDF kecil (maksimal 300 KB). File besar: unggah ke Google Drive lalu tempel linknya di balasan.</small>':''}${st&&t.g?'<label class="inl" style="margin-bottom:8px"><input type="checkbox" id="all" checked> Balasan dan tandai selesai berlaku untuk semua tiket gabungan</label>':''}<div class="row"><button class="btn p" onclick="send()">Kirim balasan</button>${st?`<button class="btn" onclick="send('note')">Simpan catatan internal</button>`:''}</div>`}
  if(st&&t.st===0)h+=`<p><button class="btn p" onclick="start()">Mulai kerjakan</button> <small>Pelapor jadi tahu tiketnya ditangani. Hitungan respons tetap jalan sampai kamu membalas.</small></p>`;
  if(st&&isOpen)h+=`<div class="row" style="margin-top:12px"><select id="cause" aria-label="Penyebab masalah" style="width:auto"><option value="">Penyebab masalah</option>${opts(S.cfg.causes,t.cause||'')}</select><button class="btn" onclick="finish()">Tandai selesai</button></div>`;
  if(st&&!isOpen&&!t.cause)h+=`<div class="row" style="margin-top:12px"><select id="cause" aria-label="Penyebab masalah" style="width:auto"><option value="">Penyebab masalah</option>${opts(S.cfg.causes,'')}</select><button class="btn" onclick="saveCause()">Simpan penyebab</button></div>`;
@@ -424,7 +439,7 @@ function home(){
  <label>Judul masalah<input id="subj" placeholder="Misalnya: tidak bisa submit order" oninput="hint()"></label>
  <label>Ceritakan yang terjadi<textarea id="desc" rows="4" placeholder="Apa yang kamu lakukan, dan apa yang muncul?" oninput="hint()"></textarea></label><div id="hint"></div>
  <div class="row"><label style="flex:1;min-width:150px">Kategori<select id="cat" onchange="catPr()">${opts(catsOn().map(c=>c.n))}</select></label>
-<small class="muted" style="flex:1;min-width:150px;align-self:flex-end">Tingkat prioritas ditentukan otomatis dari kategori dan bisa disesuaikan petugas.</small></div>
+<small class="muted" style="flex:1 1 100%;margin:-4px 0 6px">Tingkat prioritas ditentukan otomatis dari kategori dan bisa disesuaikan petugas.</small></div>
  <label>Tiket lama yang terkait (opsional)<select id="ref"><option value="">Tidak ada</option>${my.filter(t=>t.st===4).map(t=>`<option value="${t.id}">${t.id} ${esc(t.subj)}</option>`).join('')}</select></label>
  <label>Screenshot (opsional)<input type="file" id="file" accept="image/*"></label>
  <button class="btn p big" onclick="create()">Kirim laporan</button><div id="err" class="bad"></div></div>
