@@ -259,10 +259,11 @@ function tick(){
  for(const t of S.t){
   if(open(t)&&t.since&&!t.auto&&wr(t)>=sla(t.pr).r){t.auto=1;const b=backup(t),mv=b&&b!==t.agent;if(mv)t.agent=b;
    say(t,'','Mohon maaf, laporan '+t.id+' belum sempat kami tanggapi.'+(mv?' Tiketnya sudah kami teruskan ke petugas cadangan.':''),'sys')}
+  if(t.st===2&&t.wait&&bh(t.wait,now())>=27){setSt(t,4);say(t,'','Tiket ditutup otomatis karena tidak ada respons dari pelapor selama 3 hari kerja. Jika masalahnya masih ada, silakan buat laporan baru.','sys')}
   if(t.st===3&&t.done&&bh(t.done,now())>=27){setSt(t,4);say(t,'','Tiket ditutup otomatis setelah 3 hari kerja tanpa konfirmasi.','sys')}}}
 const words=t=>(t.subj+' '+(t.log[0]?t.log[0].x:'')).toLowerCase().split(/\W+/).filter(w=>w.length>3&&!['tidak','bisa','yang','sudah','saya','mohon','kami','dari','untuk','dengan'].includes(w));
 const similar=t=>S.t.filter(x=>x!==t&&open(x)&&open(t)&&!(t.g&&x.g===t.g)&&x.cat===t.cat&&Math.abs(x.at-t.at)<24*H&&words(x).some(w=>words(t).includes(w)));
-const targets=()=>{const t=cur();return t.g&&$('all')&&$('all').checked?S.t.filter(x=>x===t||(x.g===t.g&&open(x))):[t]};
+const targets=a=>{const t=cur(),all=a!==undefined?a:!!($('all')&&$('all').checked);return t.g&&all?S.t.filter(x=>x===t||(x.g===t.g&&open(x))):[t]};
 const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
 const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
 
@@ -301,11 +302,12 @@ async function create(byStaff){
  say(t,'','Laporan sudah kami terima dengan nomor '+id+'. Petugas akan merespons paling lambat '+fmt(due(t.at,sla(pr).r,pr))+' WIB.','sys');
  S.t.unshift(t);sel=id;if(byStaff)V='list';forget=true;draw();flash('Tiket '+id+' dibuat.')}
 function start(){const t=cur();setSt(t,1);if(!t.agent&&role()==='petugas')t.agent=ME.email;say(t,ME.email,'Tiket sedang kami kerjakan.','sys');draw()}
-function send(kind){
- const x=val('reply');if(!x)return err('Tulis balasannya dulu.');const t=cur();
+function send(kind,xx,allx){
+ const x=xx!==undefined?xx:val('reply');if(!x)return err('Tulis balasannya dulu.');const t=cur();
+ if(isStaff()&&kind===undefined){MODAL={ask:1,id:t.id,x,all:!!($('all')&&$('all').checked)};return draw()}
  if(kind==='note'){say(t,ME.email,x,'note');FORGET.add('reply');draw();return}
  if(!isStaff()){say(t,ME.email,x);if(t.st===3){setSt(t,1);t.since=now();t.auto=0}else{if(!t.since)t.since=now();t.auto=0;if(t.st===2)setSt(t,1)}}
- else for(const y of targets()){say(y,ME.email,x);y.since=0;if(!y.agent&&role()==='petugas')y.agent=ME.email;
+ else for(const y of targets(allx)){say(y,ME.email,x);y.since=0;if(!y.agent&&role()==='petugas')y.agent=ME.email;
   if(kind==='wait'){if(y.st!==2)setSt(y,2)}else if(y.st===0||y.st===2)setSt(y,1)}
  FORGET.add('reply');draw()}
 function finish(){const c=val('cause');if(!c)return err('Pilih penyebab masalahnya dulu.');
@@ -352,6 +354,7 @@ function moveT(id,n){const t=S.t.find(x=>x.id===id);if(!t||!isStaff()||t.st===n)
  applyMove(t,n);draw()}
 function applyMove(t,n){setSt(t,n);if(n===2)t.since=0;say(t,ME.email,{1:'Tiket sedang kami kerjakan.',2:'Kami menunggu informasi dari Anda.',3:'Tiket ditandai selesai. Mohon dicek dan dikonfirmasi ya.',4:'Tiket ditutup oleh admin.'}[n],'sys')}
 function okCause(){const c=val('mc');if(!c){const e=$('merr');if(e)e.textContent='Pilih penyebabnya dulu.';return}const t=S.t.find(x=>x.id===MODAL.id);t.cause=c;MODAL=null;applyMove(t,3);draw()}
+function sendGo(w){const m=MODAL;if(!m)return;MODAL=null;send(w?'wait':'',m.x,m.all)}
 function closeModal(){MODAL=null;draw()}
 /* ekspor */
 function csv(){const q=v=>{v=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
@@ -392,7 +395,7 @@ function detail(){
  if(t.img)h+=`<p><img src="${esc(t.img)}" alt="Lampiran" style="max-width:100%;border-radius:10px;border:1px solid var(--line)"></p>`;
  h+=t.log.map((m,i)=>[m,i]).filter(([m])=>st||m.k!=='note').map(([m,i])=>`<div class="msg ${m.k||''} ${m.by===ME.email?'me':''}"><small>${m.by?esc(nm(m.by,t)):'Balasan otomatis'}${m.k==='note'?' (catatan internal)':''} · ${fmt(m.at)}</small><br>${esc(m.x)}${m.k==='note'&&role()==='admin'?`<br><button class="btn sm" style="margin-top:6px;color:var(--bad);border-color:var(--bad)" onclick="delNote(${i})">${DELN===t.id+':'+i?'Yakin? Klik lagi untuk hapus':'Hapus catatan'}</button>`:''}</div>`).join('');
  if(t.st<4&&(st||mine)){
-  h+=`<label style="margin-top:10px">Balasan<textarea id="reply" rows="3" placeholder="Tulis balasan"></textarea></label>${st&&t.g?'<label class="inl" style="margin-bottom:8px"><input type="checkbox" id="all" checked> Balasan dan tandai selesai berlaku untuk semua tiket gabungan</label>':''}<div class="row"><button class="btn p" onclick="send()">Kirim balasan</button>${st?`<button class="btn" onclick="send('wait')">Kirim &amp; tunggu pelapor</button><button class="btn" onclick="send('note')">Simpan catatan internal</button>`:''}</div>`}
+  h+=`<label style="margin-top:10px">Balasan<textarea id="reply" rows="3" placeholder="Tulis balasan"></textarea></label>${st&&t.g?'<label class="inl" style="margin-bottom:8px"><input type="checkbox" id="all" checked> Balasan dan tandai selesai berlaku untuk semua tiket gabungan</label>':''}<div class="row"><button class="btn p" onclick="send()">Kirim balasan</button>${st?`<button class="btn" onclick="send('note')">Simpan catatan internal</button>`:''}</div>`}
  if(st&&t.st===0)h+=`<p><button class="btn p" onclick="start()">Mulai kerjakan</button> <small>Pelapor jadi tahu tiketnya ditangani. Hitungan respons tetap jalan sampai kamu membalas.</small></p>`;
  if(st&&isOpen)h+=`<div class="row" style="margin-top:12px"><select id="cause" aria-label="Penyebab masalah" style="width:auto"><option value="">Penyebab masalah</option>${opts(S.cfg.causes,t.cause||'')}</select><button class="btn" onclick="finish()">Tandai selesai</button></div>`;
  if(st&&!isOpen&&!t.cause)h+=`<div class="row" style="margin-top:12px"><select id="cause" aria-label="Penyebab masalah" style="width:auto"><option value="">Penyebab masalah</option>${opts(S.cfg.causes,'')}</select><button class="btn" onclick="saveCause()">Simpan penyebab</button></div>`;
@@ -530,7 +533,8 @@ function shell(){
  ${!LIVE?`<select aria-label="Ganti akun demo" onchange="loginDemo(this.value)">${accs.map(e=>`<option value="${e}" ${e===ME.email?'selected':''}>${esc(nm(e))} (${staffRec(e)?staffRec(e).role:'pelapor'})</option>`).join('')}</select>`:''}
  ${LIVE&&window.Notification&&Notification.permission==='default'?'<button class="btn sm" onclick="askNotif()">Aktifkan notifikasi</button>':''}<button class="btn sm" onclick="setTheme()" aria-label="Ganti tema">Tema</button><span class="who">${esc(ME.name)} · ${r}</span><button class="btn sm" onclick="logout()">Keluar</button></div>
  ${BANNER?`<div class="ban" role="alert">${esc(BANNER)}</div>`:''}<div class="content">${body}</div></div></div>`}
-function modal(){if(!MODAL)return'';const t=S.t.find(x=>x.id===MODAL.id);return`<div class="ov" role="dialog" aria-modal="true"><div class="card"><h2>Tandai ${t.id} selesai</h2><label>Penyebab masalah<select id="mc"><option value="">Pilih penyebab</option>${opts(S.cfg.causes,'')}</select></label><div class="row"><button class="btn p" onclick="okCause()">Tandai selesai</button><button class="btn" onclick="closeModal()">Batal</button></div><div id="merr" class="bad"></div></div></div>`}
+function modal(){if(!MODAL)return'';if(MODAL.ask)return`<div class="ov" role="dialog" aria-modal="true"><div class="card"><h2>Apakah kamu menunggu jawaban pelapor?</h2><p class="muted">Pilih <b>Tunggu pelapor</b> kalau kamu bertanya atau butuh data dan belum bisa lanjut. Jam SLA berhenti sampai pelapor membalas. Kalau 3 hari kerja tidak dibalas, tiket ditutup otomatis.</p><div class="row"><button class="btn p" onclick="sendGo(1)">Ya, tunggu pelapor</button><button class="btn" onclick="sendGo(0)">Tidak, kirim biasa</button><button class="btn" onclick="closeModal()">Batal</button></div></div></div>`;
+ const t=S.t.find(x=>x.id===MODAL.id);return`<div class="ov" role="dialog" aria-modal="true"><div class="card"><h2>Tandai ${t.id} selesai</h2><label>Penyebab masalah<select id="mc"><option value="">Pilih penyebab</option>${opts(S.cfg.causes,'')}</select></label><div class="row"><button class="btn p" onclick="okCause()">Tandai selesai</button><button class="btn" onclick="closeModal()">Batal</button></div><div id="merr" class="bad"></div></div></div>`}
 function body(){
  if(LIVE&&!FB)return msgScreen('Menyiapkan…','Memuat layanan Google.');
  if(!ME)return loginScreen();
