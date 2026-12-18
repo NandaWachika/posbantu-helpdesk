@@ -270,6 +270,7 @@ const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
 function flash(m){TOAST=m;clearTimeout(flash.t);flash.t=setTimeout(()=>{TOAST='';const e=document.querySelector('.toast');if(e)e.remove()},3500);render()}
 function err(m){const e=$('err');if(e)e.textContent=m;else flash(m)}
 function go(v){V=v;sel=null;forget=true;draw()}
+function pickK(id){V='list';filt='Semua';pick(id)}
 function pick(id){sel=id;forget=true;draw();if(window.scrollTo)scrollTo(0,0)}
 function back(){sel=null;forget=true;draw()}
 function setQ(v){qs=v;draw()}
@@ -316,6 +317,11 @@ function rate(n){cur().rating={s:n,c:val('rc')};draw()}
 function assign(e){const t=cur();if(!e||e===t.agent)return;t.agent=e;say(t,ME.email,'Tiket dialihkan ke '+nm(e)+'.','sys');draw()}
 function setPr(p){const t=cur();if(p===t.pr)return;t.pr=p;say(t,ME.email,'Prioritas diubah menjadi '+p+'.','sys');draw()}
 function merge(id){const t=cur(),o=S.t.find(x=>x.id===id);if(!o)return;const g=t.g||o.g||t.id,old=o.g;S.t.forEach(x=>{if(x===t||x===o||(old&&x.g===old))x.g=g});draw()}
+let DELN=null;
+function delNote(i){
+ if(role()!=='admin')return;const t=cur();if(!t||!t.log[i]||t.log[i].k!=='note')return;const key=t.id+':'+i;
+ if(DELN!==key){DELN=key;render();setTimeout(()=>{if(DELN===key){DELN=null;render()}},6000);return}
+ DELN=null;t.log.splice(i,1);flash('Catatan dihapus.');draw()}
 let DELT=null;
 async function delT(id){
  if(role()!=='admin')return;
@@ -360,7 +366,7 @@ const stChip=t=>`<span class="chip st st-${t.st}">${STN[t.st]}</span>`;
 const dname=t=>esc(t.d==='x'&&S.users[t.rep]&&S.users[t.rep].distNew?S.users[t.rep].distNew:(S.cfg.dists[t.d]||''));
 function slaText(t){const left=sla(t.pr).s-used(t);return(left<0?'lewat '+dur(-left):'sisa '+dur(left))+(t.wait?' (dijeda)':'')}
 function tcard(t,staff,drag){const lv=lvl(t);
- return`<button class="tk ${t.id===sel?'sel':''} ${late(t)?'late':''}" ${drag?`draggable="true" ondragstart="dragStart(event,'${t.id}')" ondragend="dragEnd()"`:''} onclick="pick('${t.id}')"><b>${t.id}</b> ${esc(t.subj)}<div class="row" style="gap:6px;margin-top:4px">${prChip(t.pr)}${drag?'':stChip(t)}<small>${staff?esc(t.repName)+' · '+dname(t):fmt(t.at)}</small></div>${staff?`<small>PIC ${t.agent?esc(nm(t.agent)):'belum ada'}${open(t)?' · '+slaText(t):''}</small>`:''}${lv?`<br><small class="bad">Dieskalasi ke ${lv>1?'manager':'supervisor'}</small>`:''}${t.g&&staff?'<br><small class="warn">Tiket gabungan</small>':''}</button>`}
+ return`<button class="tk ${t.id===sel?'sel':''} ${late(t)?'late':''}" onclick="${drag?`pickK('${t.id}')`:`pick('${t.id}')`}"><b>${t.id}</b> ${esc(t.subj)}<div class="row" style="gap:6px;margin-top:4px">${prChip(t.pr)}${drag?'':stChip(t)}<small>${staff?esc(t.repName)+' · '+dname(t):fmt(t.at)}</small></div>${staff?`<small>PIC ${t.agent?esc(nm(t.agent)):'belum ada'}${open(t)?' · '+slaText(t):''}</small>`:''}${lv?`<br><small class="bad">Dieskalasi ke ${lv>1?'manager':'supervisor'}</small>`:''}${t.g&&staff?'<br><small class="warn">Tiket gabungan</small>':''}</button>`}
 const opts=(a,v,f)=>a.map(x=>{const[k,l]=Array.isArray(x)?x:[x,f?f(x):x];return`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(l)}</option>`}).join('');
 function news(){return S.news.map((n,i)=>`<div class="news"><b>Pengumuman</b> <small>${fmt(n.at)}</small><br>${esc(n.x)}${isStaff()?`<div class="row" style="margin-top:6px"><button class="btn sm" onclick="copyNews(${i})">Salin untuk WhatsApp</button><button class="btn sm" onclick="delNews(${i})">Cabut pengumuman</button></div>`:''}</div>`).join('')}
 
@@ -384,7 +390,7 @@ function detail(){
  if(st&&isOpen){h+=`<div class="${left<0?'bad':''}"><b>${left<0?'Lewat target':'Sisa waktu'} ${dur(Math.abs(left))}</b>${t.wait?' (dijeda, menunggu pelapor)':''}${s.h24?' · 24/7':' · jam kerja'}</div><div class="bar ${left<0?'over':''}"><i style="width:${Math.max(0,Math.min(100,used(t)/s.s*100))}%"></i></div>`;
   if(t.since)h+=`<small>Menunggu respons petugas ${dur(w)} dari batas ${dur(s.r)}${lv?` · <b class="bad">dieskalasi ke ${lv>1?'manager '+esc(nm(mgr)):'supervisor '+esc(nm(sup))}</b>`:''}</small>`}
  if(t.img)h+=`<p><img src="${esc(t.img)}" alt="Lampiran" style="max-width:100%;border-radius:10px;border:1px solid var(--line)"></p>`;
- h+=t.log.filter(m=>st||m.k!=='note').map(m=>`<div class="msg ${m.k||''} ${m.by===ME.email?'me':''}"><small>${m.by?esc(nm(m.by,t)):'Balasan otomatis'}${m.k==='note'?' (catatan internal)':''} · ${fmt(m.at)}</small><br>${esc(m.x)}</div>`).join('');
+ h+=t.log.map((m,i)=>[m,i]).filter(([m])=>st||m.k!=='note').map(([m,i])=>`<div class="msg ${m.k||''} ${m.by===ME.email?'me':''}"><small>${m.by?esc(nm(m.by,t)):'Balasan otomatis'}${m.k==='note'?' (catatan internal)':''} · ${fmt(m.at)}</small><br>${esc(m.x)}${m.k==='note'&&role()==='admin'?`<br><button class="btn sm" style="margin-top:6px;color:var(--bad);border-color:var(--bad)" onclick="delNote(${i})">${DELN===t.id+':'+i?'Yakin? Klik lagi untuk hapus':'Hapus catatan'}</button>`:''}</div>`).join('');
  if(t.st<4&&(st||mine)){
   h+=`<label style="margin-top:10px">Balasan<textarea id="reply" rows="3" placeholder="Tulis balasan"></textarea></label>${st&&t.g?'<label class="inl" style="margin-bottom:8px"><input type="checkbox" id="all" checked> Balasan dan tandai selesai berlaku untuk semua tiket gabungan</label>':''}<div class="row"><button class="btn p" onclick="send()">Kirim balasan</button>${st?`<button class="btn" onclick="send('wait')">Kirim &amp; tunggu pelapor</button><button class="btn" onclick="send('note')">Simpan catatan internal</button>`:''}</div>`}
  if(st&&t.st===0)h+=`<p><button class="btn p" onclick="start()">Mulai kerjakan</button> <small>Pelapor jadi tahu tiketnya ditangani. Hitungan respons tetap jalan sampai kamu membalas.</small></p>`;
@@ -459,8 +465,8 @@ function dash(){
 /* --- kanban --- */
 function kanban(){
  const me=ME.email,f=t=>(kf==='Semua'||(kf==='Tugas saya'?t.agent===me:!t.agent))&&(!prioF||t.pr===prioF);
- return`<div class="row" style="margin-bottom:12px"><div class="tabs" style="margin:0">${['Semua','Tugas saya','Tanpa petugas'].map(k=>`<button class="${k===kf?'on':''}" onclick="kf='${k}';forget=true;draw()">${k}</button>`).join('')}</div><select aria-label="Prioritas" style="width:auto" onchange="prioF=this.value;draw()"><option value="">Semua prioritas</option>${opts(PRIOS,prioF)}</select><small>Geser kartu ke kolom lain, atau pakai pilihan Pindah.</small></div>
- <div class="board">${STN.map((s,i)=>{const L=S.t.filter(t=>t.st===i&&f(t)&&(i<4||now()-(t.closedAt||t.at)<7*24*H));return`<div class="colm" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="dropT(event,${i})"><h3>${s}${i===4?' (7 hari)':''}<span class="muted">${L.length}</span></h3>${L.map(t=>`<div>${tcard(t,true,true)}<select class="sm" aria-label="Pindah status ${t.id}" style="width:auto;margin:-2px 0 8px" onchange="moveT('${t.id}',+this.value)">${STN.map((x,j)=>`<option value="${j}" ${j===t.st?'selected':''}>Pindah: ${x}</option>`).join('')}</select></div>`).join('')||'<small class="muted">Kosong</small>'}</div>`}).join('')}</div>`}
+ return`<div class="row" style="margin-bottom:12px"><div class="tabs" style="margin:0">${['Semua','Tugas saya','Tanpa petugas'].map(k=>`<button class="${k===kf?'on':''}" onclick="kf='${k}';forget=true;draw()">${k}</button>`).join('')}</div><select aria-label="Prioritas" style="width:auto" onchange="prioF=this.value;draw()"><option value="">Semua prioritas</option>${opts(PRIOS,prioF)}</select><small>Papan ini hanya untuk melihat. Klik kartu untuk membuka tiket; status berubah lewat tombol di dalam tiket.</small></div>
+ <div class="board">${STN.map((s,i)=>{const L=S.t.filter(t=>t.st===i&&f(t)&&(i<4||now()-(t.closedAt||t.at)<7*24*H));return`<div class="colm"><h3>${s}${i===4?' (7 hari)':''}<span class="muted">${L.length}</span></h3>${L.map(t=>`<div>${tcard(t,true,true)}</div>`).join('')||'<small class="muted">Kosong</small>'}</div>`}).join('')}</div>`}
 
 /* --- daftar tiket --- */
 function list(){
@@ -672,7 +678,7 @@ async function persistTicket(c,prev){
  if(!prev){await setDoc(ref,c);return}
  const up={};for(const k of Object.keys(c)){if(k==='log')continue;if(JSON.stringify(c[k])!==JSON.stringify(prev[k]))up[k]=c[k]}
  for(const k of Object.keys(prev))if(!(k in c)&&k!=='log')up[k]=deleteField();
- const seen=new Set((prev.log||[]).map(m=>JSON.stringify(m))),nl=c.log.filter(m=>!seen.has(JSON.stringify(m)));if(nl.length)up.log=arrayUnion(...nl);
+ const seen=new Set((prev.log||[]).map(m=>JSON.stringify(m))),cur=new Set(c.log.map(m=>JSON.stringify(m))),nl=c.log.filter(m=>!seen.has(JSON.stringify(m))),gone=(prev.log||[]).some(m=>!cur.has(JSON.stringify(m)));if(gone)up.log=c.log;else if(nl.length)up.log=arrayUnion(...nl);
  if(Object.keys(up).length)await updateDoc(ref,up)}
 async function createByReporter(c){
  const{doc,writeBatch}=FB.F,u=S.users[ME.email]||{},b=typeof u.hb==='number'?u.hb:-1,n=u.hn||0,hb=Math.max(Math.floor(Date.now()/3600000),b),hn=hb===b?n+1:1,bt=writeBatch(FB.db);
