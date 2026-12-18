@@ -426,6 +426,10 @@ function dash(){
   me=ME.email,r=role();
  const att=a.filter(t=>r==='supervisor'?l1(t)===me&&(lvl(t)>=1||over(t)):r==='manager'?lvl(t)>=2:r==='petugas'?(t.agent===me&&(over(t)||(t.since&&wr(t)>=sla(t.pr).r/2)))||(!t.agent&&(!S.cfg.staff[me].dept||S.cfg.staff[me].dept===t.dept)):late(t)||!t.agent);
  const cnt=STN.map((_,i)=>L.filter(t=>t.st===i).length),col=['var(--teal)','#3b82c4','var(--warn)','var(--ok)','var(--mute)'];
+ const bars=(arr,cls)=>{const mx=arr.length?Math.max(...arr.map(x=>x[1]),1):1;return arr.map(([c,n])=>`<div style="margin-bottom:8px"><div class="row" style="justify-content:space-between"><span>${esc(c)}</span><b>${n}</b></div><div class="bar"><i${cls?` class="${cls}"`:''} style="width:${n/mx*100}%"></i></div></div>`).join('')};
+ const ds={};m30.forEach(t=>{const k=t.d==='x'&&S.users[t.rep]&&S.users[t.rep].distNew?S.users[t.rep].distNew:(S.cfg.dists[t.d]||'-');ds[k]=(ds[k]||0)+1});const dl=Object.entries(ds).sort((x,y)=>y[1]-x[1]).slice(0,5);
+ const cs={};d30.forEach(t=>{const k=t.cause||'Belum diisi';cs[k]=(cs[k]||0)+1});const cu=Object.entries(cs).sort((x,y)=>y[1]-x[1]);
+ const recent=[...L].sort((x,y)=>y.at-x.at).slice(0,5);
  const cats={};m30.forEach(t=>cats[t.cat]=(cats[t.cat]||0)+1);const cl=Object.entries(cats).sort((x,y)=>y[1]-x[1]),cm=cl.length?cl[0][1]:1;
  return`${news()}<div class="cols">
  <div class="kpi"><span>Tiket aktif</span><b>${a.length}</b><span>${a.filter(t=>!t.agent).length} belum ada petugas</span></div>
@@ -435,9 +439,12 @@ function dash(){
  <div class="kpi"><span>Kepatuhan SLA</span><b>${ok}</b><span>${d30.length} selesai 30 hari</span></div>
  <div class="kpi"><span>Kepuasan</span><b>${rt==null?'–':rt.toFixed(1)}<small> / 5</small></b><span>${L.filter(t=>t.rating).length} penilaian</span></div></div>
  <div class="two"><div><div class="card"><h2>Perlu perhatianmu</h2>${att.map(t=>tcard(t,true)).join('')||'<p class="muted">Tidak ada yang perlu perhatian.</p>'}</div>
- <div class="card"><h2>Kategori terbanyak <small>30 hari</small></h2>${cl.map(([c,n])=>`<div style="margin-bottom:8px"><div class="row" style="justify-content:space-between"><span>${esc(c)}</span><b>${n}</b></div><div class="bar"><i style="width:${n/cm*100}%"></i></div></div>`).join('')||'<p class="muted">Belum ada data.</p>'}</div></div>
+ <div class="card"><h2>Kategori terbanyak <small>30 hari</small></h2>${cl.map(([c,n])=>`<div style="margin-bottom:8px"><div class="row" style="justify-content:space-between"><span>${esc(c)}</span><b>${n}</b></div><div class="bar"><i style="width:${n/cm*100}%"></i></div></div>`).join('')||'<p class="muted">Belum ada data.</p>'}</div>
+ <div class="card"><h2>Tiket terbaru</h2>${recent.map(t=>tcard(t,true)).join('')||'<p class="muted">Belum ada tiket.</p>'}</div></div>
  <div><div class="card"><h2>Status tiket <small>${L.length} tiket</small></h2><div class="stack" role="img" aria-label="Komposisi status tiket">${cnt.map((n,i)=>n?`<i style="width:${n/L.length*100}%;background:${col[i]}" title="${STN[i]}: ${n}"></i>`:'').join('')}</div><div class="row" style="gap:12px;margin:8px 0 14px">${STN.map((s,i)=>`<small><b style="color:${col[i]}">■</b> ${s} ${cnt[i]}</small>`).join('')}</div><h3>Tren 14 hari</h3>${trend()}</div>
- <div class="card scroll"><h2>Petugas <small>30 hari</small></h2><table><tr><th>Nama<th>Aktif<th>Selesai<th>Eskalasi<th>Respons<th>Nilai</tr>${agents().map(e=>{const x=L.filter(t=>t.agent===e),mm=x.filter(t=>now()-t.at<30*24*H),f=avg(mm.map(t=>{const q=firstR(t);return q?hrs(t.at,q.at,t.pr):null}).filter(v=>v!=null)),rv=avg(x.filter(t=>t.rating).map(t=>t.rating.s));return`<tr><td>${esc(nm(e))}<br><small>${esc((S.cfg.depts[S.cfg.staff[e].dept]||{}).name||'')}${away(e)?' · tidak tersedia':''}</small><td>${x.filter(open).length}<td>${mm.filter(t=>t.st>2).length}<td>${x.filter(t=>lvl(t)).length}<td>${f==null?'–':dur(f)}<td>${rv==null?'–':rv.toFixed(1)}</tr>`}).join('')}</table></div></div></div>`}
+ <div class="card scroll"><h2>Petugas <small>30 hari</small></h2><table><tr><th>Nama<th>Aktif<th>Selesai<th>Eskalasi<th>Respons<th>Nilai</tr>${agents().map(e=>{const x=L.filter(t=>t.agent===e),mm=x.filter(t=>now()-t.at<30*24*H),f=avg(mm.map(t=>{const q=firstR(t);return q?hrs(t.at,q.at,t.pr):null}).filter(v=>v!=null)),rv=avg(x.filter(t=>t.rating).map(t=>t.rating.s));return`<tr><td>${esc(nm(e))}<br><small>${esc((S.cfg.depts[S.cfg.staff[e].dept]||{}).name||'')}${away(e)?' · tidak tersedia':''}</small><td>${x.filter(open).length}<td>${mm.filter(t=>t.st>2).length}<td>${x.filter(t=>lvl(t)).length}<td>${f==null?'–':dur(f)}<td>${rv==null?'–':rv.toFixed(1)}</tr>`}).join('')}</table></div>
+ <div class="card"><h2>Distributor teratas <small>30 hari</small></h2>${bars(dl)||'<p class="muted">Belum ada data.</p>'}</div>
+ <div class="card"><h2>Penyebab masalah <small>tiket selesai 30 hari</small></h2>${bars(cu)||'<p class="muted">Belum ada tiket selesai.</p>'}</div></div></div>`}
 
 /* --- kanban --- */
 function kanban(){
