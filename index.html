@@ -122,7 +122,7 @@ nav.side .brand,nav.side .sp{display:none}.nb{flex-direction:column;gap:2px;font
 .lg-foot{color:rgba(255,255,255,.85);max-width:520px}
 .lg-side{display:grid;place-items:center;padding:28px;max-height:100vh;overflow:auto}
 .lg-side{color-scheme:light;--f:'Plus Jakarta Sans',system-ui,sans-serif;--bg:#eef2fb;--card:#fff;--ink:#0f1d3a;--mute:#52607f;--line:#d3dbee;--teal:#1d4ed8;--teal2:#dbe6ff;--on:#fff;--bad:#b4232c;--bad2:#fbe4e5;--warn:#8a5a00;--warn2:#fff0d1;--ok:#1b7a43;--ok2:#dff3e6;background:var(--bg);color:var(--ink)}
-.lg-guide details{border-top:1px solid var(--line);padding:8px 0}.lg-guide summary{cursor:pointer;font-weight:600}.lg-guide .msg{margin-top:6px;white-space:pre-wrap}.lg-col{width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px}.lg-col .news{margin:0}
+.lg-guide select{width:100%}.lg-guide .msg{margin-top:12px;padding:10px 14px;border-left:3px solid var(--teal);background:var(--teal2);border-radius:0 10px 10px 0;white-space:pre-wrap}.lg-col{width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px}.lg-col .news{margin:0}
 .lg-card{max-width:440px;width:100%;padding:30px;margin:0}.lg-card h2{font-size:24px}
 .lg-btn{width:100%;margin-top:8px}
 @media(max-width:900px){.lg{grid-template-columns:1fr}.lg-hero{padding:30px 22px}.lg-hero h1{font-size:25px}.lg-steps{display:none}.lg-hero>p{margin-bottom:8px}.lg-foot{display:none}.lg-side{max-height:none;padding:18px}}
@@ -353,7 +353,9 @@ let PUBN=[],PUBG=[],PUBK=null;
 const pubNorm=(n,g)=>JSON.stringify({news:(n||[]).map(x=>({x:x.x,at:x.at})),guide:(g||[]).map(x=>({t:x.t,b:x.b}))});
 const pubJ=()=>pubNorm(S.news,(S.guide||[]).map(g=>({t:g[1],b:g[2]})));
 function pubNews(){const L=LIVE?PUBN:((S&&S.news)||[]);return L.map(n=>`<div class="news"><b>Pengumuman</b> <small>${fmt(n.at)}</small><br>${esc(n.x)}</div>`).join('')}
-function pubGuide(){const L=LIVE?PUBG:((S&&S.guide)||[]).map(g=>({t:g[1],b:g[2]}));if(!L.length)return'';return`<div class="card lg-card lg-guide"><h2>Cek panduan dulu</h2><p class="muted">Mungkin masalahmu sudah ada jawabannya.</p>${L.map(g=>`<details><summary>${esc(g.t)}</summary><div class="msg">${esc(g.b)}</div></details>`).join('')}</div>`}
+let PGSEL=-1;
+function pgSel(v){PGSEL=+v;render()}
+function pubGuide(){const L=LIVE?PUBG:((S&&S.guide)||[]).map(g=>({t:g[1],b:g[2]}));if(!L.length)return'';if(PGSEL>=L.length)PGSEL=-1;const g=L[PGSEL];return`<div class="card lg-card lg-guide"><h2>Cek panduan dulu</h2><p class="muted">Mungkin masalahmu sudah ada jawabannya.</p><select id="pgsel" aria-label="Pilih masalah" onchange="pgSel(this.value)"><option value="-1">Pilih masalahmu…</option>${L.map((x,i)=>`<option value="${i}" ${i===PGSEL?'selected':''}>${esc(x.t)}</option>`).join('')}</select>${g?`<div class="msg"><b>${esc(g.t)}</b><br>${esc(g.b)}</div>`:''}</div>`}
 function publish(){const x=val('newsx');if(!x)return;MODAL={pub:1,x};draw()}
 function publishGo(){const m=MODAL;if(!m||!m.pub)return;MODAL=null;S.news=[{x:m.x,at:now(),by:ME.email},...S.news];FORGET.add('newsx');draw()}
 function delNews(i){S.news.splice(i,1);draw()}
