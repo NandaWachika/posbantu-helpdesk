@@ -651,7 +651,7 @@ function onUser(u){
  TOAST='';MODAL=null;ME={email:u.email.toLowerCase(),name:u.displayName||u.email.split('@')[0]};LOADING=true;V='dash';sel=null;forget=true;BANNER='';render();
  const{doc,onSnapshot,collection}=FB.F,db=FB.db;
  unsubs.push(onSnapshot(doc(db,'config','main'),s=>{S.cfg=s.exists()?s.data():null;sync.cfg=JSON.stringify(S.cfg);ready.cfg=1;onCfg()},fail));
- unsubs.push(onSnapshot(doc(db,'content','main'),s=>{const d=s.exists()?s.data():null;if(d){S.guide=d.guide||[];S.news=d.news||[]}sync.content=JSON.stringify({g:S.guide,n:S.news});ready.content=1;check()},fail));
+ unsubs.push(onSnapshot(doc(db,'content','main'),s=>{const d=s.exists()?s.data():null;if(d){S.guide=(d.guide||[]).map(g=>Array.isArray(g)?g:(g&&g.v)||['','','']);S.news=d.news||[]}sync.content=JSON.stringify({g:S.guide,n:S.news});ready.content=1;check()},fail));
  unsubs.push(onSnapshot(collection(db,'avail'),s=>{S.avail={};s.forEach(d=>S.avail[d.id]=d.data());sync.avail=JSON.stringify(S.avail[ME.email]||null);ready.avail=1;check()},fail))}
 function onCfg(){
  if(!S.cfg){
@@ -687,7 +687,7 @@ async function liveSave(){
  const{doc,setDoc}=FB.F,db=FB.db,jobs=[],r=role();
  if(r==='admin'){const act=Object.keys(S.cfg.staff).filter(e=>!S.cfg.staff[e].off);S.cfg.staffEmails=act;S.cfg.adminEmails=act.filter(e=>S.cfg.staff[e].role==='admin');if(ADMIN_EMAIL&&!S.cfg.adminEmails.includes(ADMIN_EMAIL))S.cfg.adminEmails.push(ADMIN_EMAIL);
   const j=JSON.stringify(S.cfg);if(j!==sync.cfg){sync.cfg=j;const c=clean(S.cfg);jobs.push(()=>setDoc(doc(db,'config','main'),c))}}
- if(r!=='pelapor'){const j=JSON.stringify({g:S.guide,n:S.news});if(j!==sync.content){sync.content=j;const c=clean({guide:S.guide,news:S.news});jobs.push(()=>setDoc(doc(db,'content','main'),c))}}
+ if(r!=='pelapor'){const j=JSON.stringify({g:S.guide,n:S.news});if(j!==sync.content){sync.content=j;const c=clean({guide:S.guide.map(g=>({v:g})),news:S.news});jobs.push(()=>setDoc(doc(db,'content','main'),c))}}
  const am=JSON.stringify(S.avail[ME.email]||null);if(r==='petugas'&&am!==sync.avail){sync.avail=am;const a=clean(S.avail[ME.email]);jobs.push(()=>setDoc(doc(db,'avail',ME.email),a))}
  sync.u=sync.u||{};for(const e in S.users){if(!isStaff()&&e!==ME.email)continue;const j=JSON.stringify(S.users[e]);if(sync.u[e]===j)continue;sync.u[e]=j;const c=clean(S.users[e]);jobs.push(()=>setDoc(doc(db,'users',e),c,{merge:true}))}
  sync.t=sync.t||{};for(const t of S.t){const j=JSON.stringify(t);if(sync.t[t.id]===j)continue;sync.t[t.id]=j;const c=clean(t),prev=remoteT[t.id];jobs.push(async()=>{if(!prev&&r==='pelapor')await createByReporter(c);else await persistTicket(c,prev);remoteT[t.id]=c;mailPing(c,prev)})}
