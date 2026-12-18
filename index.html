@@ -674,6 +674,9 @@ async function persistTicket(c,prev){
  for(const k of Object.keys(prev))if(!(k in c)&&k!=='log')up[k]=deleteField();
  const seen=new Set((prev.log||[]).map(m=>JSON.stringify(m))),nl=c.log.filter(m=>!seen.has(JSON.stringify(m)));if(nl.length)up.log=arrayUnion(...nl);
  if(Object.keys(up).length)await updateDoc(ref,up)}
+async function createByReporter(c){
+ const{doc,writeBatch}=FB.F,u=S.users[ME.email]||{},b=typeof u.hb==='number'?u.hb:-1,n=u.hn||0,hb=Math.max(Math.floor(Date.now()/3600000),b),hn=hb===b?n+1:1,bt=writeBatch(FB.db);
+ bt.set(doc(FB.db,'tickets',c.id),c);bt.set(doc(FB.db,'users',ME.email),{hb,hn},{merge:true});await bt.commit()}
 async function liveSave(){
  const{doc,setDoc}=FB.F,db=FB.db,jobs=[],r=role();
  if(r==='admin'){const act=Object.keys(S.cfg.staff).filter(e=>!S.cfg.staff[e].off);S.cfg.staffEmails=act;S.cfg.adminEmails=act.filter(e=>S.cfg.staff[e].role==='admin');if(ADMIN_EMAIL&&!S.cfg.adminEmails.includes(ADMIN_EMAIL))S.cfg.adminEmails.push(ADMIN_EMAIL);
@@ -681,7 +684,7 @@ async function liveSave(){
  if(r!=='pelapor'){const j=JSON.stringify({g:S.guide,n:S.news});if(j!==sync.content){sync.content=j;const c=clean({guide:S.guide,news:S.news});jobs.push(()=>setDoc(doc(db,'content','main'),c))}}
  const am=JSON.stringify(S.avail[ME.email]||null);if(r==='petugas'&&am!==sync.avail){sync.avail=am;const a=clean(S.avail[ME.email]);jobs.push(()=>setDoc(doc(db,'avail',ME.email),a))}
  sync.u=sync.u||{};for(const e in S.users){if(!isStaff()&&e!==ME.email)continue;const j=JSON.stringify(S.users[e]);if(sync.u[e]===j)continue;sync.u[e]=j;const c=clean(S.users[e]);jobs.push(()=>setDoc(doc(db,'users',e),c,{merge:true}))}
- sync.t=sync.t||{};for(const t of S.t){const j=JSON.stringify(t);if(sync.t[t.id]===j)continue;sync.t[t.id]=j;const c=clean(t),prev=remoteT[t.id];jobs.push(async()=>{await persistTicket(c,prev);remoteT[t.id]=c;mailPing(c,prev)})}
+ sync.t=sync.t||{};for(const t of S.t){const j=JSON.stringify(t);if(sync.t[t.id]===j)continue;sync.t[t.id]=j;const c=clean(t),prev=remoteT[t.id];jobs.push(async()=>{if(!prev&&r==='pelapor')await createByReporter(c);else await persistTicket(c,prev);remoteT[t.id]=c;mailPing(c,prev)})}
  for(const j of jobs)await j()}
 
 /* ===== mulai ===== */
